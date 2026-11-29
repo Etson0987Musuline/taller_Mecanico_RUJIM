@@ -1,3 +1,4 @@
+import { ConsultaPlacaComponent } from '../../shared/components/consulta-placa/consulta-placa';
 import { WhatsappClienteComponent, OrdenContacto } from '../../shared/components/whatsapp-cliente/whatsapp-cliente';
 import { coincideRepuesto } from '../../core/utils/busqueda-repuestos';
 import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
@@ -14,12 +15,14 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-mecanico',
   standalone: true,
-  imports: [CommonModule, FormsModule,RouterLink, WhatsappClienteComponent],
+  imports: [CommonModule, FormsModule,RouterLink, WhatsappClienteComponent, ConsultaPlacaComponent],
   templateUrl: './mecanico.html',
   styleUrl: './mecanico.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MecanicoComponent implements OnInit {
+  anioMaximo = new Date().getFullYear() + 1;
+  datosPlacaCompletados() { this.cdr.markForCheck(); }
   usuario: any;
   ordenWhatsApp: OrdenContacto | null = null;
 

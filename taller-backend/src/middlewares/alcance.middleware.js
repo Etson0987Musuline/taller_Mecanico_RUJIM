@@ -63,8 +63,34 @@ async function alcanceVehiculo(req, res, next) {
       .select("vehiculo_id")
       .eq("mecanico_id", req.usuario.id);
     if (me) throw me;
-    const ids = [...new Set([...ordenes, ...mant].map((o) => o.vehiculo_id))];
+    let ids = [...new Set([...ordenes, ...mant].map((o) => o.vehiculo_id))];
+    // En el módulo Vehículos se incluyen las fichas del mismo cliente atendido,
+    // para que un registro nuevo sea visible después de guardarlo.
+    if (/^\/api\/vehiculos(?:\/|\?|$)/.test(req.originalUrl) && ids.length) {
+      const { data: asignados, error: ae } = await db.from('vehiculos').select('cliente_id').in('id', ids);
+      if (ae) throw ae;
+      const clientes = [...new Set(asignados.map(v => v.cliente_id))];
+      if (clientes.length) {
+        const { data: fichas, error: fe } = await db.from('vehiculos').select('id').in('cliente_id', clientes);
+        if (fe) throw fe;
+        ids = [...new Set([...ids, ...fichas.map(v => v.id)])];
+      }
+    }
     req.vehiculosPermitidos = ids;
+    // El mecánico puede registrar un vehículo para un cliente que ya atiende.
+    // No concede edición, eliminación ni acceso a fichas de otros clientes.
+    if (req.method === 'POST' && /^\/api\/vehiculos\/?(?:\?.*)?$/.test(req.originalUrl)) {
+      const clienteId = Number(req.body?.cliente_id);
+      if (!Number.isSafeInteger(clienteId) || clienteId < 1)
+        return res.status(400).json({ mensaje: 'Selecciona un cliente válido.' });
+      const { data: propios, error: pe } = ids.length
+        ? await db.from('vehiculos').select('cliente_id').in('id', ids)
+        : { data: [] };
+      if (pe) throw pe;
+      if (!propios.some(v => v.cliente_id === clienteId))
+        return res.status(403).json({ mensaje: 'Solo puedes registrar vehículos de clientes que tienes asignados. Solicita al administrador el registro de un cliente nuevo.' });
+      return next();
+    }
     if (req.method !== "GET")
       return res.status(403).json({
         mensaje:
@@ -94,7 +120,7 @@ async function alcanceVehiculo(req, res, next) {
     if (
       modulo === "vehiculos" &&
       ruta[0] &&
-      !["cliente", "placa"].includes(ruta[0]) &&
+      !["cliente", "placa", "consulta-placa"].includes(ruta[0]) &&
       !ids.includes(Number(ruta[0]))
     )
       return res.status(403).json({ mensaje: "Vehículo no asignado." });

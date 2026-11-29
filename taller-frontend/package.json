@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:whatsapp": "ng test --watch=false --ts-config=tsconfig.whatsapp.spec.json --include=src/app/shared/components/whatsapp-cliente/**/*.spec.ts"
+    "test:whatsapp": "ng test --watch=false --ts-config=tsconfig.whatsapp.spec.json --include=src/app/shared/components/whatsapp-cliente/**/*.spec.ts",
+    "test:placas": "ng test --watch=false --ts-config=tsconfig.placas.spec.json --include=src/app/shared/components/consulta-placa/**/*.spec.ts"
   },
   "private": true,
   "packageManager": "npm@11.9.0",

@@ -170,22 +170,6 @@
     <div class="modal-body">
       <div class="row g-3">
 
-        <!-- Banner consulta SUNARP -->
-        <div class="col-12">
-          <div class="sunarp-banner">
-            <div class="sunarp-info">
-              <i class="bi bi-info-circle-fill text-primary me-2"></i>
-              <span class="small">
-                Consulta los datos del vehículo en SUNARP, luego completa el formulario manualmente.
-              </span>
-            </div>
-            <button class="btn btn-outline-primary btn-sm fw-semibold"
-                    (click)="abrirSunarp()">
-              <i class="bi bi-box-arrow-up-right me-1"></i>Ir a SUNARP
-            </button>
-          </div>
-        </div>
-
         <!-- Cliente -->
         <div class="col-12">
           <label class="form-label small fw-semibold">
@@ -218,23 +202,14 @@
           </div>
         </div>
 
-        <!-- Placa -->
-        <div class="col-6">
-          <label class="form-label small fw-semibold">Placa *</label>
-          <input class="form-control text-uppercase"
-                 [(ngModel)]="vehiculoForm.placa"
-                 placeholder="Ej: ABC-123"
-                 [disabled]="modoEdicion">
-          <small class="text-muted" *ngIf="modoEdicion">
-            La placa no se puede modificar
-          </small>
-        </div>
+        <div class="col-12"><app-consulta-placa [formulario]="vehiculoForm" [deshabilitado]="modoEdicion" (completado)="datosPlacaCompletados()"></app-consulta-placa></div>
 
         <!-- Tipo -->
         <div class="col-6">
           <label class="form-label small fw-semibold">Tipo de vehículo</label>
           <select class="form-select" [(ngModel)]="vehiculoForm.tipo">
             <option value="">— Selecciona —</option>
+            <option *ngIf="vehiculoForm.tipo && !tipos.includes(vehiculoForm.tipo)" [value]="vehiculoForm.tipo">{{ vehiculoForm.tipo }}</option>
             <option *ngFor="let t of tipos" [value]="t">{{ t }}</option>
           </select>
         </div>
@@ -244,6 +219,7 @@
           <label class="form-label small fw-semibold">Marca *</label>
           <select class="form-select" [(ngModel)]="vehiculoForm.marca">
             <option value="">— Selecciona —</option>
+            <option *ngIf="vehiculoForm.marca && !marcas.includes(vehiculoForm.marca)" [value]="vehiculoForm.marca">{{ vehiculoForm.marca }}</option>
             <option *ngFor="let m of marcas" [value]="m">{{ m }}</option>
           </select>
         </div>
@@ -265,7 +241,7 @@
           <label class="form-label small fw-semibold">Año de fabricación</label>
           <input class="form-control" type="number"
                  [(ngModel)]="vehiculoForm.anio"
-                 placeholder="Ej: 2020" min="1960" [max]="2026">
+                 placeholder="Ej: 2020" min="1960" [max]="anioMaximo">
         </div>
 
         <!-- Año modelo -->
@@ -273,7 +249,7 @@
           <label class="form-label small fw-semibold">Año de modelo</label>
           <input class="form-control" type="number"
                  [(ngModel)]="vehiculoForm.anio_modelo"
-                 placeholder="Ej: 2021" min="1960" [max]="2026">
+                 placeholder="Ej: 2021" min="1960" [max]="anioMaximo">
         </div>
 
         <!-- Color -->

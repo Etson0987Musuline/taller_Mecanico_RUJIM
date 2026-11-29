@@ -6,9 +6,11 @@ const {
 } = require('../controllers/vehiculos.controller');
 const { verificarToken } = require('../middlewares/auth.middleware');
 const {alcanceVehiculo}=require('../middlewares/alcance.middleware');
+const { consultarPlaca } = require('../controllers/consulta-placa.controller');
 router.use(verificarToken);
 router.use('/',alcanceVehiculo);
 
+router.get('/consulta-placa/:placa', consultarPlaca);
 router.get('/',                       verificarToken, getVehiculos);
 router.get('/placa/:placa/historial', verificarToken, getHistorialByPlaca);
 router.get('/cliente/:id',            verificarToken, getVehiculosByCliente);

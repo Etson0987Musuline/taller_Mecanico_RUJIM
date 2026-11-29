@@ -1,3 +1,4 @@
+import { ConsultaPlacaComponent } from '../../shared/components/consulta-placa/consulta-placa';
 import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,11 +10,13 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-vehiculos',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConsultaPlacaComponent],
   templateUrl: './vehiculos.html',
   styleUrl: './vehiculos.css'
 })
 export class VehiculosComponent implements OnInit {
+  anioMaximo = new Date().getFullYear() + 1;
+  datosPlacaCompletados() { this.cdr.markForCheck(); }
   vehiculos: any[] = [];
   filtrados: any[] = [];
   clientes: any[] = [];

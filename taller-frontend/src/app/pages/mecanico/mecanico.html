@@ -242,10 +242,7 @@
       <div *ngIf="paso === 2" class="flujo-card">
         <h6 class="fw-bold mb-3"><i class="bi bi-car-front me-2 text-warning"></i>Datos del vehículo</h6>
         <div class="row g-3">
-          <div class="col-6">
-            <label class="form-label small fw-semibold">Placa *</label>
-            <input class="form-control text-uppercase fw-bold" [(ngModel)]="vehiculoForm.placa" placeholder="ABC-123">
-          </div>
+          <div class="col-12"><app-consulta-placa [formulario]="vehiculoForm" (completado)="datosPlacaCompletados()"></app-consulta-placa></div>
           <div class="col-6">
             <label class="form-label small fw-semibold">Marca *</label>
             <input class="form-control" [(ngModel)]="vehiculoForm.marca" placeholder="Toyota, Hyundai...">
