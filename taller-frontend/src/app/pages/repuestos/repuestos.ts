@@ -1,4 +1,5 @@
-import { abrirEtiquetas, textoUbicacion, UbicacionRepuesto } from '../../core/utils/etiqueta-repuesto';
+import { EtiquetaRepuestoComponent } from '../../shared/components/etiqueta-repuesto/etiqueta-repuesto';
+import { textoUbicacion, UbicacionRepuesto } from '../../core/utils/etiqueta-repuesto';
 import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ interface SugerenciaWeb {
 @Component({
   selector: 'app-repuestos',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, EtiquetaRepuestoComponent],
   templateUrl: './repuestos.html',
   styleUrl: './repuestos.css'
 })
@@ -40,6 +41,7 @@ export class RepuestosComponent implements OnInit {
   private peticionWeb?: Subscription;
 
   ubicacionProducto: any = null;
+  etiquetaProducto: any = null;
   ubicacionesForm: UbicacionRepuesto[] = [];
   ubicacionesAnterior: UbicacionRepuesto[] = [];
   guardandoUbicaciones = false;
@@ -81,8 +83,8 @@ export class RepuestosComponent implements OnInit {
     });
   }
   imprimirEtiqueta(r: any) {
-    try { abrirEtiquetas(r, (r.ubicaciones_stock || []).filter((u: UbicacionRepuesto) => u.cantidad > 0)); }
-    catch (e) { alert(e instanceof Error ? e.message : 'Este código no se puede imprimir como Code 128. Revisa el código del producto.'); }
+    this.etiquetaProducto = r;
+    this.cdr.detectChanges();
   }
 
   mostrarModal = false;

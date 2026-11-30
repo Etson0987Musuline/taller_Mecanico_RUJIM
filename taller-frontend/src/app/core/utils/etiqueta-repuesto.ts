@@ -32,25 +32,4 @@ export function crearEtiqueta(doc: Document, repuesto: any, ubicacion?: Ubicacio
   return etiqueta;
 }
 
-export function abrirEtiquetas(repuesto: any, ubicaciones: UbicacionRepuesto[]): void {
-  // Validar antes de abrir para no dejar ventanas vacías en caso de código incompatible.
-  const validador: any = {};
-  JsBarcode(validador, String(repuesto.codigo_barra || ''), { format: 'CODE128' });
-  const ventana = window.open('', '_blank', 'width=850,height=650');
-  if (!ventana) throw new Error('Permite las ventanas emergentes para imprimir la etiqueta.');
-  ventana.opener = null;
-  const doc = ventana.document;
-  doc.title = 'Etiquetas de repuestos · RUJIM';
-  doc.documentElement.lang = 'es';
-  const estilo = doc.createElement('style');
-  estilo.textContent = `body{font-family:Arial,sans-serif;margin:20px;color:#000;background:white}.etiquetas{display:flex;flex-wrap:wrap;gap:12px}.etiqueta{box-sizing:border-box;width:90mm;border:1px dashed #777;padding:4mm;break-inside:avoid;overflow-wrap:anywhere}h2{font-size:14px;margin:6px 0}p{font-size:11px;margin:5px 0;white-space:pre-wrap}strong{display:block;font-size:15px}svg{max-width:100%;height:auto;display:block;margin:4px auto}button{padding:10px 20px;margin-bottom:18px}@media print{body{margin:0}button,.ayuda{display:none}.etiqueta{border:1px solid #ddd}@page{margin:10mm}}`;
-  doc.head.appendChild(estilo);
-  const boton = doc.createElement('button'); boton.textContent = 'Imprimir etiquetas';
-  boton.onclick = () => ventana.print(); doc.body.appendChild(boton);
-  const ayuda = doc.createElement('p'); ayuda.className = 'ayuda';
-  ayuda.textContent = 'Una etiqueta por ubicación. Imprime a escala 100 % y comprueba la lectura con tu escáner.';
-  doc.body.appendChild(ayuda);
-  const contenedor = doc.createElement('div'); contenedor.className = 'etiquetas';
-  for (const u of ubicaciones.length ? ubicaciones : [undefined]) contenedor.appendChild(crearEtiqueta(doc, repuesto, u));
-  doc.body.appendChild(contenedor);
-}
+export const ESTILO_ETIQUETAS = `.etiquetas-rujim{display:flex;flex-wrap:wrap;gap:12px;font-family:Arial,sans-serif;color:#000;background:white}.etiquetas-rujim .etiqueta{box-sizing:border-box;width:90mm;max-width:100%;border:1px dashed #777;padding:4mm;break-inside:avoid;overflow-wrap:anywhere}.etiquetas-rujim h2{font-size:14px;margin:6px 0}.etiquetas-rujim p{font-size:11px;margin:5px 0;white-space:pre-wrap}.etiquetas-rujim strong{display:block;font-size:15px}.etiquetas-rujim svg{max-width:100%;height:auto;display:block;margin:4px auto}@media print{@page{margin:10mm}}`;
