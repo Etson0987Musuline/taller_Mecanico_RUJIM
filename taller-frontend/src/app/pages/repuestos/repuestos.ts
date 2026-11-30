@@ -57,6 +57,10 @@ export class RepuestosComponent implements OnInit {
   agregarUbicacion() { this.ubicacionesForm.push({ zona: 'tienda', estante: '', posicion: '', cantidad: 0 }); }
   guardarUbicaciones() {
     this.errorUbicaciones = '';
+    if (this.ubicacionesForm.some(u => u.zona === 'sin_ubicar' && (u.estante.trim() || u.posicion.trim()))) {
+      this.errorUbicaciones = 'Selecciona Tienda o Almacén en la fila donde escribiste el estante o la posición. Tus datos se conservarán.';
+      return;
+    }
     const ubicaciones = this.ubicacionesForm.map(u => ({
       zona: u.zona,
       estante: u.zona === 'sin_ubicar' ? '' : u.estante.trim().toUpperCase(),

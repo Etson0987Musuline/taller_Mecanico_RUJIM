@@ -743,15 +743,16 @@
     </div>
     <div class="modal-body">
       <p class="small">Registra las unidades que realmente tienes en cada lugar. Ejemplo: tienda, estante A, posición 1 = <strong>A1</strong>. Para trasladar unidades, réstalas del origen y súmalas al destino.</p>
+      <p class="small text-muted">Puedes editar el estante y la posición directamente. Si escribes una ubicación, elige Tienda o Almacén en «Lugar» antes de guardar.</p>
       <div class="row g-2 mb-3" *ngFor="let u of ubicacionesForm; let i=index">
-        <div class="col-6 col-md-3"><label class="form-label small">Lugar
+        <div class="col-6 col-md-3"><label class="form-label small d-block">Lugar
           <select class="form-select" [(ngModel)]="u.zona"><option value="tienda">Tienda</option><option value="almacen">Almacén</option><option value="sin_ubicar">Sin ubicar</option></select>
         </label></div>
-        <div class="col-6 col-md-2"><label class="form-label small">Estante
-          <input class="form-control text-uppercase" [(ngModel)]="u.estante" maxlength="20" placeholder="A" [disabled]="u.zona==='sin_ubicar'">
+        <div class="col-6 col-md-2"><label class="form-label small d-block">Estante / stand
+          <input class="form-control text-uppercase" [(ngModel)]="u.estante" maxlength="20" placeholder="Ej. A" [disabled]="guardandoUbicaciones">
         </label></div>
-        <div class="col-6 col-md-2"><label class="form-label small">Posición
-          <input class="form-control text-uppercase" [(ngModel)]="u.posicion" maxlength="20" placeholder="1" [disabled]="u.zona==='sin_ubicar'">
+        <div class="col-6 col-md-2"><label class="form-label small d-block">Posición
+          <input class="form-control text-uppercase" [(ngModel)]="u.posicion" maxlength="20" placeholder="Ej. 1" [disabled]="guardandoUbicaciones">
         </label></div>
         <div class="col-6 col-md-3"><label class="form-label small">Cantidad
           <input class="form-control" type="number" min="0" step="1" [(ngModel)]="u.cantidad">

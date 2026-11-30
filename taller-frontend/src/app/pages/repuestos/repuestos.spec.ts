@@ -30,3 +30,28 @@ describe('Sugerencias web de repuestos', () => {
     c.buscarEnInternet(); expect(c.errorWeb).toContain('pendiente'); expect(c.filtrados).toHaveLength(1); expect(c.buscandoWeb).toBe(false);
   });
 });
+
+describe('Edición de ubicación física', () => {
+  it('conserva lo escrito en una fila sin ubicar y pide elegir el lugar antes de enviarlo', () => {
+    const c = componente();
+    const put = vi.fn(); Object.assign(c, { http: { put } });
+    c.ubicacionesForm = [{ zona: 'sin_ubicar', estante: 'A', posicion: '1', cantidad: 3 }];
+    c.guardarUbicaciones();
+    expect(put).not.toHaveBeenCalled();
+    expect(c.errorUbicaciones).toContain('Tienda o Almacén');
+    expect(c.ubicacionesForm[0].estante).toBe('A');
+    expect(c.ubicacionesForm[0].posicion).toBe('1');
+  });
+  it('guarda el estante editado con su cantidad y el estado anterior para detectar conflictos', () => {
+    const c = componente(); const response = new Subject<any>();
+    const put = vi.fn(() => response); Object.assign(c, { http: { put } });
+    c.ubicacionProducto = { id: 25, stock: 3 };
+    c.ubicacionesAnterior = [{ zona: 'sin_ubicar', estante: '', posicion: '', cantidad: 3 }];
+    c.ubicacionesForm = [{ zona: 'tienda', estante: ' b ', posicion: '2', cantidad: 3 }];
+    c.guardarUbicaciones();
+    expect(put).toHaveBeenCalledWith('/api/repuestos/25/ubicaciones', {
+      anterior: c.ubicacionesAnterior,
+      ubicaciones: [{ zona: 'tienda', estante: 'B', posicion: '2', cantidad: 3 }],
+    });
+  });
+});
