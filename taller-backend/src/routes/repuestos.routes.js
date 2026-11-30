@@ -8,6 +8,7 @@ const {
 } = require('../controllers/repuestos.controller');
 const { verificarToken, soloAdmin, soloPersonal } = require('../middlewares/auth.middleware');
 const { crearBusquedaWeb } = require('../services/busqueda-web.service');
+const { guardarUbicaciones } = require('../controllers/ubicaciones-repuestos.controller');
 
 router.get('/',                  verificarToken, getRepuestos);
 router.get('/sugerencias-web', verificarToken, soloPersonal, crearBusquedaWeb());
@@ -20,6 +21,7 @@ router.get('/tipo-cambio', verificarToken, async (req, res) => {
   }
 });
 router.get('/stock-bajo',        verificarToken, getStockBajo);
+router.put('/:id/ubicaciones', verificarToken, soloAdmin, guardarUbicaciones);
 router.post('/',                 verificarToken, soloAdmin, upload.single('imagen'), createRepuesto);
 router.put('/:id',               verificarToken, soloAdmin, upload.single('imagen'), updateRepuesto);
 router.delete('/:id',            verificarToken, soloAdmin, eliminarRepuesto);

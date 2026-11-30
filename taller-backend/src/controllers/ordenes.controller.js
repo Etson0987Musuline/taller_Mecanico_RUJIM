@@ -237,13 +237,13 @@ const eliminarServicio = async (req, res) => {
 const agregarRepuesto = async (req,res) => {
   const cantidad=Number(req.body.cantidad),precio=Number(req.body.precio_unitario),repuesto=Number(req.body.repuesto_id);
   if(!Number.isSafeInteger(cantidad)||cantidad<1||cantidad>10000||!Number.isFinite(precio)||precio<0||precio>1000000||!Number.isSafeInteger(repuesto)||repuesto<1)return res.status(400).json({mensaje:'Revisa el repuesto, la cantidad y el precio.'});
-  const {error}=await supabase.rpc('modificar_repuesto_orden',{p_orden:Number(req.params.id),p_usuario:req.usuario.id,p_repuesto:repuesto,p_detalle:null,p_cantidad:cantidad,p_precio:precio});
+  const {error}=await supabase.rpc('modificar_repuesto_orden_ubicado',{p_orden:Number(req.params.id),p_usuario:req.usuario.id,p_repuesto:repuesto,p_detalle:null,p_cantidad:cantidad,p_precio:precio,p_ubicacion:req.body.ubicacion_salida || null});
   if(error)return res.status(error.code==='P0001'?409:503).json({mensaje:error.code==='P0001'?error.message:'No se pudo agregar el repuesto.'});
   res.status(201).json({mensaje:'Repuesto agregado.'});
 };
 const eliminarRepuesto = async (req,res) => {
   const detalle=Number(req.params.orId);if(!Number.isSafeInteger(detalle)||detalle<1)return res.status(400).json({mensaje:'Detalle no válido.'});
-  const {error}=await supabase.rpc('modificar_repuesto_orden',{p_orden:Number(req.params.id),p_usuario:req.usuario.id,p_repuesto:null,p_detalle:detalle,p_cantidad:null,p_precio:null});
+  const {error}=await supabase.rpc('modificar_repuesto_orden_ubicado',{p_orden:Number(req.params.id),p_usuario:req.usuario.id,p_repuesto:null,p_detalle:detalle,p_cantidad:null,p_precio:null,p_ubicacion:null});
   if(error)return res.status(error.code==='P0001'?409:503).json({mensaje:error.code==='P0001'?error.message:'No se pudo eliminar el repuesto.'});
   res.json({mensaje:'Repuesto eliminado y stock repuesto.'});
 };

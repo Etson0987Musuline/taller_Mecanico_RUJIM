@@ -45,7 +45,7 @@ exports.responder = async (req, res) => {
 };
 exports.convertir = async (req, res) => {
   if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ mensaje: 'Cotización no válida.' });
-  const { data, error } = await supabase.rpc('convertir_cotizacion', { p_id: Number(req.params.id), p_usuario: req.usuario.id });
+  const { data, error } = await supabase.rpc('convertir_cotizacion_ubicada', { p_id: Number(req.params.id), p_usuario: req.usuario.id, p_ubicaciones: req.body?.ubicaciones || {} });
   if (error) return res.status(error.code === 'P0001' ? 409 : 500).json({ mensaje: error.code === 'P0001' ? error.message : 'No se pudo crear la orden. Intenta nuevamente.' });
   res.json(data);
 };

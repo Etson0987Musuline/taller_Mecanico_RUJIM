@@ -23,6 +23,6 @@ export class CotizacionesService {
   crear(data: { vehiculo_id: number | null; descripcion: string; items: ConceptoCotizacion[] }) { return this.http.post<Cotizacion>(this.url, data); }
   consultar(token: string) { return this.http.get<Cotizacion>(`${this.url}/publica/${token}`); }
   responder(token: string, decision: string, nombre: string) { return this.http.post<Cotizacion>(`${this.url}/publica/${token}/respuesta`, { decision, nombre, consentimiento: true }); }
-  convertir(id: number) { return this.http.post<{id: number; codigo: string}>(`${this.url}/${id}/convertir`, {}); }
+  convertir(id: number, ubicaciones: Record<string, unknown> = {}) { return this.http.post<{id: number; codigo: string}>(`${this.url}/${id}/convertir`, { ubicaciones }); }
   anular(id: number) { return this.http.post(`${this.url}/${id}/anular`, {}); }
 }

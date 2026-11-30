@@ -1,3 +1,4 @@
+import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { Component, ChangeDetectorRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,10 +10,12 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 @Component({
-  selector: 'app-cotizaciones', standalone: true, imports: [CommonModule, FormsModule, RouterLink],
+  selector: 'app-cotizaciones', standalone: true, imports: [UbicacionSalidaComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './cotizaciones.html', styleUrl: './cotizaciones.css'
 })
 export class CotizacionesComponent implements OnInit {
+  pendienteSalida: Cotizacion | null = null;
+  salidas: any[] = [];
   cotizaciones: Cotizacion[] = [];
   vehiculos: any[] = [];
   repuestos: any[] = [];
@@ -63,10 +66,20 @@ export class CotizacionesComponent implements OnInit {
     });
   }
   convertir(c: Cotizacion) {
+    this.pendienteSalida = c;
+    this.salidas = c.items.map((i, indice) => ({ ...i, indice, ubicacion_salida: null, _ubicaciones: this.repuestos.find(r => r.id === i.repuesto_id)?.ubicaciones_stock || [] })).filter(i => i.tipo === 'repuesto');
+    if (!this.salidas.length) this.confirmarSalida();
+  }
+  confirmarSalida() {
+    const c = this.pendienteSalida;
+    if (!c) return;
+    const errorUbicacion = this.salidas.map(validarSalida).find(Boolean);
+    if (errorUbicacion) { this.error = errorUbicacion; return; }
+    const ubicaciones = Object.fromEntries(this.salidas.map(i => [String(i.indice), i.ubicacion_salida]));
     if (this.convirtiendo !== null) return;
     this.convirtiendo = c.id; this.error = ''; this.mensaje = '';
-    this.api.convertir(c.id).subscribe({
-      next: orden => { this.convirtiendo = null; this.mensaje = `Orden ${orden.codigo} creada con los importes autorizados. Los repuestos se descontaron del inventario.`; this.detalle = null; this.cargar(); this.cdr.detectChanges(); },
+    this.api.convertir(c.id, ubicaciones).subscribe({
+      next: orden => { this.pendienteSalida = null; this.convirtiendo = null; this.mensaje = `Orden ${orden.codigo} creada con los importes autorizados. Los repuestos se descontaron del inventario.`; this.detalle = null; this.cargar(); this.cdr.detectChanges(); },
       error: err => { this.convirtiendo = null; this.error = err.error?.mensaje || 'No se pudo convertir.'; this.cdr.detectChanges(); }
     });
   }

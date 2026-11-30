@@ -1,3 +1,4 @@
+import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { WhatsappClienteComponent, OrdenContacto } from '../../shared/components/whatsapp-cliente/whatsapp-cliente';
 import { coincideRepuesto } from '../../core/utils/busqueda-repuestos';
 import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy, NgZone } from '@angular/core';
@@ -11,7 +12,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-ordenes',
   standalone: true,
-  imports: [CommonModule, FormsModule, WhatsappClienteComponent],
+  imports: [UbicacionSalidaComponent, CommonModule, FormsModule, WhatsappClienteComponent],
   templateUrl: './ordenes.html',
   styleUrl: './ordenes.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -241,13 +242,15 @@ export class OrdenesComponent implements OnInit {
   }
 
   seleccionarRepuestoNueva(r: any) {
-    this.repuestoFormNueva       = { repuesto_id: r.id, nombre: r.nombre, cantidad: 1, precio_unitario: r.precio_venta };
+    this.repuestoFormNueva       = { repuesto_id: r.id, _ubicaciones: r.ubicaciones_stock || [], ubicacion_salida: null, nombre: r.nombre, cantidad: 1, precio_unitario: r.precio_venta };
     this.busquedaRepuestoNueva   = r.nombre;
     this.mostrarSugRepuestoNueva = false;
     this.cdr.detectChanges();
   }
 
   agregarRepuestoNueva() {
+    const errorUbicacion = validarSalida(this.repuestoFormNueva);
+    if (errorUbicacion) { alert(errorUbicacion); return; }
     if (!this.repuestoFormNueva.repuesto_id) { alert('Selecciona un repuesto'); return; }
     this.repuestosNuevaOrden.push({ ...this.repuestoFormNueva });
     this.busquedaRepuestoNueva   = '';
@@ -303,13 +306,15 @@ export class OrdenesComponent implements OnInit {
   }
 
   seleccionarRepuesto(r: any) {
-    this.repuestoForm       = { repuesto_id: r.id, cantidad: 1, precio_unitario: r.precio_venta };
+    this.repuestoForm       = { repuesto_id: r.id, _ubicaciones: r.ubicaciones_stock || [], ubicacion_salida: null, cantidad: 1, precio_unitario: r.precio_venta };
     this.busquedaRepuesto   = r.nombre;
     this.mostrarSugRepuesto = false;
     this.cdr.detectChanges();
   }
 
   agregarRepuesto() {
+    const errorUbicacion = validarSalida(this.repuestoForm);
+    if (errorUbicacion) { alert(errorUbicacion); return; }
     if (!this.repuestoForm.repuesto_id) { alert('Selecciona un repuesto'); return; }
     this.ordenesService.agregarRepuesto(this.ordenActual.id, this.repuestoForm).subscribe({
       next: () => {
@@ -383,7 +388,7 @@ export class OrdenesComponent implements OnInit {
           }
           this.ordenesService.agregarRepuesto(ordenId, repuestos[i]).subscribe({
             next: () => agregarRepuestos(i + 1),
-            error: () => agregarRepuestos(i + 1)
+            error: err => { this.guardando=false; this.mostrarModalNueva=false; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa ubicación y stock desde la orden.')); this.cargar(); this.verOrden({ id: ordenId }); this.cdr.detectChanges(); }
           });
         };
 

@@ -95,7 +95,7 @@
     </span>
 
     <input class="form-control"
-           placeholder="Nombre, descripción, código o marca..."
+           placeholder="Nombre, descripción, código o ubicación (A1)..."
            aria-label="Buscar repuestos por nombre, descripción, código o marca"
            maxlength="160"
            [(ngModel)]="busqueda"
@@ -288,10 +288,15 @@
                  style="font-size:0.7rem">
 
               {{ r.codigo }}
+              <div>Cód. barras: {{ r.codigo_barra || 'Pendiente de generar' }}</div>
             </div>
 
             <div *ngIf="r.descripcion" class="small text-muted text-break" style="max-width:300px" [title]="r.descripcion">
               {{ r.descripcion | slice:0:150 }}{{ r.descripcion.length > 150 ? '…' : '' }}
+            </div>
+
+            <div class="small mt-1" *ngFor="let u of r.ubicaciones_stock || []">
+              <span class="badge bg-light text-dark border">{{ textoUbicacion(u) }} · {{ u.cantidad }} uds.</span>
             </div>
 
             <span *ngIf="stockBajo(r)"
@@ -361,6 +366,12 @@
           <!-- Acciones -->
           <td>
 
+            <button class="btn btn-sm btn-outline-dark mb-1" (click)="imprimirEtiqueta(r)" [disabled]="!r.codigo_barra" title="Imprimir etiqueta con código y descripción">
+              <i class="bi bi-upc-scan"></i> Etiqueta
+            </button>
+            <button *ngIf="esAdmin" class="btn btn-sm btn-outline-primary mb-1" (click)="abrirUbicaciones(r)" title="Distribuir cantidades entre tienda y almacén">
+              <i class="bi bi-geo-alt"></i> Ubicaciones
+            </button>
             <!-- Solo admin -->
             <div *ngIf="esAdmin"
                  class="d-flex gap-1">
@@ -496,6 +507,11 @@
 
       </div>
 
+      <div class="px-2 small" *ngFor="let u of r.ubicaciones_stock || []">{{ textoUbicacion(u) }} · {{ u.cantidad }} uds.</div>
+      <div class="px-2 py-1 d-flex gap-1 flex-wrap">
+        <button class="btn btn-sm btn-outline-dark" (click)="imprimirEtiqueta(r)" [disabled]="!r.codigo_barra">Etiqueta</button>
+        <button *ngIf="esAdmin" class="btn btn-sm btn-outline-primary" (click)="abrirUbicaciones(r)">Ubicaciones</button>
+      </div>
       <!-- Acciones -->
       <div *ngIf="esAdmin"
            class="cuadricula-acciones">
@@ -564,7 +580,7 @@
 
       <div class="row g-3">
         <div class="col-6">
-          <label class="form-label small fw-semibold">Código / Ubicación</label>
+          <label class="form-label small fw-semibold">Código de catálogo (opcional)</label>
           <input class="form-control" [(ngModel)]="repuestoForm.codigo">
         </div>
         <div class="col-6">
@@ -576,7 +592,11 @@
         </div>
         <div class="col-12">
           <label class="form-label small fw-semibold">Nombre *</label>
-          <input class="form-control" [(ngModel)]="repuestoForm.nombre">
+          <input class="form-control" [(ngModel)]="repuestoForm.nombre" maxlength="150" placeholder="Filtro de aire original para Toyota Yaris">
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Descripción del producto</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="repuestoForm.descripcion" placeholder="Marca, modelo compatible, medidas y características confirmadas"></textarea>
         </div>
         <div class="col-6">
           <label class="form-label small fw-semibold">Marca</label>
@@ -588,7 +608,8 @@
         </div>
         <div class="col-4">
           <label class="form-label small fw-semibold">Stock</label>
-          <input class="form-control" type="number" [(ngModel)]="repuestoForm.stock">
+          <input class="form-control" type="number" min="0" step="1" [(ngModel)]="repuestoForm.stock" [readonly]="modoEdicion">
+          <small class="text-muted">{{ modoEdicion ? 'Ajusta cantidades desde Ubicaciones.' : 'Las unidades ingresan como Sin ubicar.' }}</small>
         </div>
         <div class="col-4">
           <label class="form-label small fw-semibold">Stock mínimo</label>
@@ -619,7 +640,8 @@
         </div>
         <div class="col-12">
           <label class="form-label small fw-semibold">Código de barras</label>
-          <input class="form-control" [(ngModel)]="repuestoForm.codigo_barra">
+          <input class="form-control" [(ngModel)]="repuestoForm.codigo_barra" maxlength="100" placeholder="Escanea el existente o déjalo vacío">
+          <small class="text-muted">Si está vacío se asignará un código interno al guardar. Podrás imprimirlo con el nombre y la descripción.</small>
         </div>
         <div class="col-6">
           <label class="form-label small fw-semibold">Código OEM</label>
@@ -707,6 +729,43 @@
           {{ eliminando ? 'Eliminando...' : 'Sí, eliminar' }}
         </button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cantidades físicas del producto -->
+<div *ngIf="ubicacionProducto" class="modal-backdrop-custom"></div>
+<div *ngIf="ubicacionProducto" class="modal-custom" role="dialog" aria-modal="true" aria-label="Ubicaciones del repuesto">
+  <div class="modal-dialog-custom" style="max-width:850px">
+    <div class="modal-header">
+      <h5 class="mb-0">Ubicaciones · {{ ubicacionProducto.nombre }}</h5>
+      <button class="btn-close" aria-label="Cerrar" [disabled]="guardandoUbicaciones" (click)="ubicacionProducto=null"></button>
+    </div>
+    <div class="modal-body">
+      <p class="small">Registra las unidades que realmente tienes en cada lugar. Ejemplo: tienda, estante A, posición 1 = <strong>A1</strong>. Para trasladar unidades, réstalas del origen y súmalas al destino.</p>
+      <div class="row g-2 mb-3" *ngFor="let u of ubicacionesForm; let i=index">
+        <div class="col-6 col-md-3"><label class="form-label small">Lugar
+          <select class="form-select" [(ngModel)]="u.zona"><option value="tienda">Tienda</option><option value="almacen">Almacén</option><option value="sin_ubicar">Sin ubicar</option></select>
+        </label></div>
+        <div class="col-6 col-md-2"><label class="form-label small">Estante
+          <input class="form-control text-uppercase" [(ngModel)]="u.estante" maxlength="20" placeholder="A" [disabled]="u.zona==='sin_ubicar'">
+        </label></div>
+        <div class="col-6 col-md-2"><label class="form-label small">Posición
+          <input class="form-control text-uppercase" [(ngModel)]="u.posicion" maxlength="20" placeholder="1" [disabled]="u.zona==='sin_ubicar'">
+        </label></div>
+        <div class="col-6 col-md-3"><label class="form-label small">Cantidad
+          <input class="form-control" type="number" min="0" step="1" [(ngModel)]="u.cantidad">
+        </label></div>
+        <div class="col-12 col-md-2 d-flex align-items-center"><button class="btn btn-sm btn-outline-danger" (click)="ubicacionesForm.splice(i,1)" [disabled]="guardandoUbicaciones">Quitar fila</button></div>
+      </div>
+      <button class="btn btn-outline-primary btn-sm" (click)="agregarUbicacion()" [disabled]="guardandoUbicaciones || ubicacionesForm.length>=100">Añadir ubicación</button>
+      <p class="mt-3 mb-1"><strong>Stock actual: {{ ubicacionProducto.stock }} · Total después de guardar: {{ totalUbicaciones }}</strong></p>
+      <p *ngIf="totalUbicaciones !== ubicacionProducto.stock" class="text-warning-emphasis small">Cambiarás las existencias totales del producto. Comprueba el conteo físico antes de guardar.</p>
+      <p *ngIf="errorUbicaciones" class="text-danger" role="alert">{{ errorUbicaciones }}</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="ubicacionProducto=null" [disabled]="guardandoUbicaciones">Cancelar</button>
+      <button class="btn btn-warning" (click)="guardarUbicaciones()" [disabled]="guardandoUbicaciones">{{ guardandoUbicaciones ? 'Guardando…' : totalUbicaciones === ubicacionProducto.stock ? 'Guardar distribución' : 'Actualizar existencias' }}</button>
     </div>
   </div>
 </div>

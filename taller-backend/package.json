@@ -8,7 +8,8 @@
     "dev": "nodemon src/index.js",
     "test": "node --test test/*.test.js",
     "test:db": "node --test test/programa-db.test.mjs",
-    "backup": "node scripts/backup_seguro.js"
+    "backup": "node scripts/backup_seguro.js",
+    "test:ubicaciones": "node --test test/ubicaciones-db.test.mjs"
   },
   "keywords": [],
   "author": "",
@@ -28,6 +29,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@types/file-saver": "^2.0.7",
     "nodemon": "^3.1.14"
   }

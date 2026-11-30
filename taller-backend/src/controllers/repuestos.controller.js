@@ -1,5 +1,5 @@
 const supabase = require('../config/supabase');
-const { filas } = require('../services/programa.service');
+const { filas: leerFilas } = require('../services/programa.service');
 const XLSX     = require('xlsx');
 const sharp    = require('sharp');
 const path     = require('path');
@@ -7,7 +7,7 @@ const fs       = require('fs');
 
 const getRepuestos = async (req, res) => {
   try {
-    const data = await filas(() => supabase
+    const data = await leerFilas(() => supabase
       .from('repuestos')
       .select('*')
       .order('nombre')
@@ -84,7 +84,7 @@ const createRepuesto = async (req, res) => {
     res.status(201).json({ mensaje: 'Repuesto creado', id: data.id });
   } catch (err) {
     console.error('Error al crear repuesto:', err);
-    res.status(500).json({ mensaje: 'Error al crear repuesto' });
+    res.status(err.code === 'P0001' ? 409 : 500).json({ mensaje: err.code === 'P0001' ? err.message : 'Error al crear repuesto' });
   }
 };
 
@@ -117,7 +117,6 @@ const updateRepuesto = async (req, res) => {
         nombre,
         descripcion,
         categoria,
-        stock,
         stock_minimo,
         precio_compra: parseFloat(precio_compra) || 0,
         precio_venta: parseFloat(precio_venta) || 0,
@@ -144,7 +143,7 @@ const updateRepuesto = async (req, res) => {
     res.json({ mensaje: 'Repuesto actualizado' });
   } catch (err) {
     console.error('Error al actualizar repuesto:', err);
-    res.status(500).json({ mensaje: 'Error al actualizar repuesto' });
+    res.status(err.code === 'P0001' ? 409 : 500).json({ mensaje: err.code === 'P0001' ? err.message : 'Error al actualizar repuesto' });
   }
 };
 
@@ -269,7 +268,7 @@ const importarExcel = async (req, res) => {
     }
 
     // Precargar repuestos existentes para búsqueda rápida en memoria
-    const { data: existentes } = await supabase.from('repuestos').select('id, codigo, codigo_barra, nombre');
+    const existentes = await leerFilas(() => supabase.from('repuestos').select('id, codigo, codigo_barra, nombre').order('id'));
     const mapCodigo = new Map();
     const mapBarra  = new Map();
     const mapNombre = new Map();
@@ -311,7 +310,7 @@ const importarExcel = async (req, res) => {
       }
 
       const rawCodigo = getValor(filaNorm, [
-        'ubicacion', 'codigo', 'cod', 'codigo ubicacion', 'cod interno',
+        'codigo', 'cod', 'codigo ubicacion', 'cod interno', 'ubicacion',
         'codigo interno', 'ubicacion codigo'
       ]);
       const codigo = rawCodigo ? rawCodigo : null;
@@ -353,6 +352,7 @@ const importarExcel = async (req, res) => {
 
         const repuestoPayload = {
           nombre,
+          ...(getValor(filaNorm, ['descripcion', 'descripcion producto']) ? { descripcion: getValor(filaNorm, ['descripcion', 'descripcion producto']) } : {}),
           codigo,
           stock,
           precio_venta,
@@ -376,7 +376,8 @@ const importarExcel = async (req, res) => {
         };
 
         if (targetId) {
-          await supabase.from('repuestos').update(repuestoPayload).eq('id', targetId);
+          const { error: updErr } = await supabase.from('repuestos').update(repuestoPayload).eq('id', targetId);
+          if (updErr) throw updErr;
           if (codigo) mapCodigo.set(codigo.toUpperCase(), targetId);
           if (codigo_barra) mapBarra.set(codigo_barra.toUpperCase(), targetId);
           mapNombre.set(nombre.toLowerCase(), targetId);

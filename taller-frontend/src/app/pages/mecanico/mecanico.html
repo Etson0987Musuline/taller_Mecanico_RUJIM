@@ -422,6 +422,7 @@
         </div>
       </div>
 
+      <app-ubicacion-salida *ngIf="repuestoSeleccionadoRapido" [formulario]="repuestoRapido"></app-ubicacion-salida>
       <div *ngIf="repuestoSeleccionadoRapido" class="alert alert-success py-2 mb-3 small">
         <i class="bi bi-check-circle me-1"></i>Seleccionado: <strong>{{ repuestoSeleccionadoRapido.nombre }}</strong>
         (Stock: {{ repuestoSeleccionadoRapido.stock }})
@@ -523,7 +524,7 @@
       <h6 class="fw-bold small text-muted">REPUESTOS:</h6>
       <ul class="list-group list-group-flush mb-3" *ngIf="ordenDetalleCompleta.repuestos?.length > 0">
         <li *ngFor="let r of ordenDetalleCompleta.repuestos" class="list-group-item d-flex justify-content-between py-1 small">
-          <span>{{ r.repuesto_nombre }} x{{ r.cantidad }}</span>
+          <span>{{ r.repuesto_nombre }} x{{ r.cantidad }}</span><small *ngIf="r.ubicacion_salida" class="d-block text-muted">Origen: {{ r.ubicacion_salida.zona === 'almacen' ? 'Almacén' : r.ubicacion_salida.zona === 'tienda' ? 'Tienda' : 'Sin ubicar' }} {{ r.ubicacion_salida.estante }}{{ r.ubicacion_salida.posicion }}</small>
           <strong>S/ {{ (r.precio_unitario * r.cantidad) | number:'1.2-2' }}</strong>
         </li>
       </ul>

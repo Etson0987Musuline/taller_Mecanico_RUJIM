@@ -307,6 +307,7 @@
                 </div>
               </div>
             </div>
+            <app-ubicacion-salida *ngIf="repuestoFormNueva.repuesto_id" [formulario]="repuestoFormNueva"></app-ubicacion-salida>
             <div *ngIf="repuestoFormNueva.repuesto_id" class="d-flex gap-1 mb-2">
               <input aria-label="Cantidad del repuesto" class="form-control form-control-sm" type="number"
                      [(ngModel)]="repuestoFormNueva.cantidad"
@@ -468,7 +469,7 @@
             <div *ngFor="let r of ordenActual.repuestos"
                  class="d-flex justify-content-between py-1 border-bottom small">
               <div>
-                <div class="fw-semibold">{{ r.repuesto_nombre }}</div>
+                <div class="fw-semibold">{{ r.repuesto_nombre }}</div><small *ngIf="r.ubicacion_salida" class="d-block text-muted">Origen: {{ r.ubicacion_salida.zona === 'almacen' ? 'Almacén' : r.ubicacion_salida.zona === 'tienda' ? 'Tienda' : 'Sin ubicar' }} {{ r.ubicacion_salida.estante }}{{ r.ubicacion_salida.posicion }}</small>
                 <div class="text-muted">
                   {{ r.cantidad }} x S/ {{ r.precio_unitario | number:'1.2-2' }}
                 </div>
@@ -719,6 +720,7 @@
                 </div>
               </div>
             </div>
+            <app-ubicacion-salida *ngIf="repuestoForm.repuesto_id" [formulario]="repuestoForm"></app-ubicacion-salida>
             <div *ngIf="repuestoForm.repuesto_id" class="d-flex gap-1 mb-2">
               <input class="form-control form-control-sm" type="number"
                      [(ngModel)]="repuestoForm.cantidad"
@@ -733,7 +735,7 @@
             <div *ngFor="let r of ordenActual.repuestos"
                  class="d-flex justify-content-between align-items-center py-1 border-bottom small">
               <div>
-                <div class="fw-semibold">{{ r.repuesto_nombre }}</div>
+                <div class="fw-semibold">{{ r.repuesto_nombre }}</div><small *ngIf="r.ubicacion_salida" class="d-block text-muted">Origen: {{ r.ubicacion_salida.zona === 'almacen' ? 'Almacén' : r.ubicacion_salida.zona === 'tienda' ? 'Tienda' : 'Sin ubicar' }} {{ r.ubicacion_salida.estante }}{{ r.ubicacion_salida.posicion }}</small>
                 <div class="text-muted">
                   {{ r.cantidad }} x S/ {{ r.precio_unitario | number:'1.2-2' }}
                 </div>

@@ -85,7 +85,9 @@ require.cache[dbPath] = {
   exports: {
     from: () => llamada,
     rpc: async (nombre, args) => {
-      assert.equal(nombre, "convertir_cotizacion");
+      assert.equal(nombre, "convertir_cotizacion_ubicada");
+      assert.equal(args.p_usuario, 1);
+      assert.deepEqual(args.p_ubicaciones, {});
       assert.equal(args.p_id, 7);
       return { data: { id: 15, codigo: "OT-C7" }, error: null };
     },

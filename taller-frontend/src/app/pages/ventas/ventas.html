@@ -205,6 +205,7 @@
                         </span>
                       </div>
 
+                      <app-ubicacion-salida [formulario]="item"></app-ubicacion-salida>
                       <!-- Info costo — solo admin ve esto -->
                       <div *ngIf="rol.isAdmin()" class="text-muted"
                            style="font-size:0.68rem">
@@ -436,7 +437,7 @@
         </thead>
         <tbody>
           <tr *ngFor="let d of ventaDetalle.detalle">
-            <td class="small">{{ d.producto }}</td>
+            <td class="small">{{ d.producto }}<small *ngIf="d.ubicacion_salida" class="d-block text-muted">Origen: {{ d.ubicacion_salida.zona === 'almacen' ? 'Almacén' : d.ubicacion_salida.zona === 'tienda' ? 'Tienda' : 'Sin ubicar' }} {{ d.ubicacion_salida.estante }}{{ d.ubicacion_salida.posicion }}</small></td>
             <td>{{ d.cantidad }}</td>
             <td>S/ {{ d.precio_unitario | number:'1.2-2' }}</td>
             <td>

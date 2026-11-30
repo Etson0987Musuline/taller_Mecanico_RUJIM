@@ -1,3 +1,4 @@
+import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { Component, OnInit, ChangeDetectorRef, ElementRef, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +11,7 @@ import { coincideRepuesto } from '../../core/utils/busqueda-repuestos';
 @Component({
   selector: 'app-ventas',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UbicacionSalidaComponent, CommonModule, FormsModule],
   templateUrl: './ventas.html',
   styleUrl: './ventas.css'
 })
@@ -145,27 +146,14 @@ export class VentasComponent implements OnInit {
     if (producto.stock <= 0) {
       this.productoError = `Sin stock: ${producto.nombre}`; return;
     }
-    const existente = this.carrito.find(i => i.repuesto_id === producto.id);
-    if (existente) {
-      if (existente.cantidad >= producto.stock) {
-        this.productoError = `Stock máximo alcanzado (${producto.stock})`; return;
-      }
-      existente.cantidad++;
-    } else {
-      this.carrito.push({
-        repuesto_id:     producto.id,
-        nombre:          producto.nombre,
-        codigo:          producto.codigo || producto.codigo_barra,
-        categoria:       producto.categoria,
-        imagen:          producto.imagen || null,
-        precio_unitario: producto.precio_venta,
-        precio_compra:   producto.precio_compra, // solo para referencia interna
-        cantidad:        1,
-        stock_max:       producto.stock,
-        descuento:       0,
-        mostrarDescuento:false
-      });
-    }
+    this.carrito.push({
+      repuesto_id: producto.id, nombre: producto.nombre,
+      codigo: producto.codigo_barra || producto.codigo, categoria: producto.categoria,
+      imagen: producto.imagen || null, precio_unitario: producto.precio_venta,
+      precio_compra: producto.precio_compra, cantidad: 1, stock_max: producto.stock,
+      descuento: 0, mostrarDescuento: false,
+      _ubicaciones: producto.ubicaciones_stock || [], ubicacion_salida: null,
+    });
     this.productoError = '';
     this.cdr.detectChanges();
   }
@@ -224,6 +212,8 @@ export class VentasComponent implements OnInit {
 
   procesarVenta() {
     if (this.carrito.length === 0) return;
+    const errorUbicacion = this.carrito.map(validarSalida).find(Boolean);
+    if (errorUbicacion) { this.productoError = errorUbicacion; return; }
     this.procesando = true;
     const payload = {
       cliente_nombre: this.clienteNombre || 'Cliente general',
@@ -231,6 +221,7 @@ export class VentasComponent implements OnInit {
       metodo_pago:    this.metodoPago,
       items: this.carrito.map(i => ({
         repuesto_id:     i.repuesto_id,
+        ubicacion_salida: i.ubicacion_salida,
         cantidad:        i.cantidad,
         precio_unitario: i.precio_unitario,
         descuento:       parseFloat(i.descuento) || 0,

@@ -1,3 +1,4 @@
+import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { ConsultaPlacaComponent } from '../../shared/components/consulta-placa/consulta-placa';
 import { WhatsappClienteComponent, OrdenContacto } from '../../shared/components/whatsapp-cliente/whatsapp-cliente';
 import { coincideRepuesto } from '../../core/utils/busqueda-repuestos';
@@ -15,7 +16,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-mecanico',
   standalone: true,
-  imports: [CommonModule, FormsModule,RouterLink, WhatsappClienteComponent, ConsultaPlacaComponent],
+  imports: [UbicacionSalidaComponent, CommonModule, FormsModule,RouterLink, WhatsappClienteComponent, ConsultaPlacaComponent],
   templateUrl: './mecanico.html',
   styleUrl: './mecanico.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -190,7 +191,7 @@ export class MecanicoComponent implements OnInit {
   seleccionarRepuestoRapido(r: any) {
     this.repuestoSeleccionadoRapido = r;
     this.repuestoRapido = {
-      repuesto_id: r.id,
+      repuesto_id: r.id, _ubicaciones: r.ubicaciones_stock || [], ubicacion_salida: null,
       nombre: r.nombre,
       cantidad: 1,
       precio_unitario: r.precio_venta
@@ -200,6 +201,8 @@ export class MecanicoComponent implements OnInit {
   }
 
   guardarRepuestoRapido() {
+    const errorUbicacion = validarSalida(this.repuestoRapido);
+    if (errorUbicacion) { alert(errorUbicacion); return; }
     if (!this.repuestoRapido.repuesto_id || !this.repuestoRapido.cantidad) {
       alert('Selecciona un repuesto y cantidad válida');
       return;
@@ -441,12 +444,14 @@ export class MecanicoComponent implements OnInit {
   }
 
   seleccionarRepuesto(r: any) {
-    this.repuestoForm = { repuesto_id: r.id, nombre: r.nombre, cantidad: 1, precio_unitario: r.precio_venta };
+    this.repuestoForm = { repuesto_id: r.id, _ubicaciones: r.ubicaciones_stock || [], ubicacion_salida: null, nombre: r.nombre, cantidad: 1, precio_unitario: r.precio_venta };
     this.busquedaRepuesto = r.nombre;
     this.mostrarSugRepuesto = false;
   }
 
   agregarRepuesto() {
+    const errorUbicacion = validarSalida(this.repuestoForm);
+    if (errorUbicacion) { alert(errorUbicacion); return; }
     if (!this.repuestoForm.repuesto_id) { alert('Selecciona un repuesto'); return; }
     this.repuestosOrden.push({ ...this.repuestoForm });
     this.busquedaRepuesto = '';
@@ -493,7 +498,7 @@ export class MecanicoComponent implements OnInit {
           }
           this.ordenesService.agregarRepuesto(ordenId, repuestos[i]).subscribe({
             next: () => agregarRepuestos(i + 1),
-            error: () => agregarRepuestos(i + 1)
+            error: err => { this.guardandoOrden=false; this.ordenCreada={ ...res, codigo:res.codigo }; this.paso=4; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa ubicación y stock desde la orden.')); this.cdr.detectChanges(); }
           });
         };
 

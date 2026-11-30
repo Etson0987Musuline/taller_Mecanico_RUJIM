@@ -1,3 +1,4 @@
+import { abrirEtiquetas, textoUbicacion, UbicacionRepuesto } from '../../core/utils/etiqueta-repuesto';
 import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -37,6 +38,48 @@ export class RepuestosComponent implements OnInit {
   consultaWeb = '';
   errorWeb = '';
   private peticionWeb?: Subscription;
+
+  ubicacionProducto: any = null;
+  ubicacionesForm: UbicacionRepuesto[] = [];
+  ubicacionesAnterior: UbicacionRepuesto[] = [];
+  guardandoUbicaciones = false;
+  errorUbicaciones = '';
+  textoUbicacion = textoUbicacion;
+
+  get totalUbicaciones() { return this.ubicacionesForm.reduce((n, u) => n + Number(u.cantidad || 0), 0); }
+  abrirUbicaciones(r: any) {
+    if (!Array.isArray(r.ubicaciones_stock)) { alert('Falta aplicar la actualización de ubicaciones en la base de datos.'); return; }
+    this.ubicacionProducto = r;
+    this.ubicacionesForm = structuredClone(r.ubicaciones_stock);
+    this.ubicacionesAnterior = structuredClone(r.ubicaciones_stock);
+    this.errorUbicaciones = '';
+  }
+  agregarUbicacion() { this.ubicacionesForm.push({ zona: 'tienda', estante: '', posicion: '', cantidad: 0 }); }
+  guardarUbicaciones() {
+    this.errorUbicaciones = '';
+    const ubicaciones = this.ubicacionesForm.map(u => ({
+      zona: u.zona,
+      estante: u.zona === 'sin_ubicar' ? '' : u.estante.trim().toUpperCase(),
+      posicion: u.zona === 'sin_ubicar' ? '' : u.posicion.trim().toUpperCase(),
+      cantidad: Number(u.cantidad),
+    }));
+    if (ubicaciones.some(u => !Number.isSafeInteger(u.cantidad) || u.cantidad < 0 || (u.zona !== 'sin_ubicar' && (!u.estante || !u.posicion)))) {
+      this.errorUbicaciones = 'Completa estante, posición y cantidades enteras de cero o más.'; return;
+    }
+    this.guardandoUbicaciones = true;
+    this.http.put<any>(`${this.url}/${this.ubicacionProducto.id}/ubicaciones`, { ubicaciones, anterior: this.ubicacionesAnterior }).subscribe({
+      next: data => {
+        Object.assign(this.ubicacionProducto, data);
+        this.guardandoUbicaciones = false; this.ubicacionProducto = null;
+        this.cdr.detectChanges(); this.cargar();
+      },
+      error: err => { this.guardandoUbicaciones = false; this.errorUbicaciones = err.error?.mensaje || 'No se pudieron guardar las ubicaciones.'; this.cdr.detectChanges(); },
+    });
+  }
+  imprimirEtiqueta(r: any) {
+    try { abrirEtiquetas(r, (r.ubicaciones_stock || []).filter((u: UbicacionRepuesto) => u.cantidad > 0)); }
+    catch (e) { alert(e instanceof Error ? e.message : 'Este código no se puede imprimir como Code 128. Revisa el código del producto.'); }
+  }
 
   mostrarModal = false;
   guardando    = false;
@@ -412,7 +455,8 @@ export class RepuestosComponent implements OnInit {
 exportarExcel() {
   const datos = this.repuestos.map(r => ({
     'NOMBRE':               r.nombre             || '',
-    'UBICACION':            r.codigo             || '',
+    'CODIGO':               r.codigo             || '',
+    'DESCRIPCION':          r.descripcion        || '',
     'STOCK':                r.stock              ?? 0,
     'PRECIO UNIDAD':        r.precio_venta       ?? 0,
     'COSTO UNIDAD':         r.precio_compra      ?? 0,
@@ -435,6 +479,11 @@ exportarExcel() {
   const hoja      = XLSX.utils.json_to_sheet(datos);
   const libro     = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(libro, hoja, 'Inventario');
+  const ubicaciones = this.repuestos.flatMap(r => (r.ubicaciones_stock || []).map((u: UbicacionRepuesto) => ({
+    'CODIGO BARRA': r.codigo_barra, 'NOMBRE': r.nombre, 'ZONA': u.zona,
+    'ESTANTE': u.estante, 'POSICION': u.posicion, 'CANTIDAD': u.cantidad,
+  })));
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(ubicaciones), 'Ubicaciones');
 
   // Ancho de columnas automático
   const anchos = Object.keys(datos[0] || {}).map(k => ({ wch: Math.max(k.length, 14) }));
@@ -450,7 +499,8 @@ exportarExcel() {
 descargarFormato() {
   const columnas = [{
     'NOMBRE':               '',
-    'UBICACION':            '',
+    'CODIGO':               '',
+    'DESCRIPCION':          '',
     'STOCK':                0,
     'PRECIO UNIDAD':        0,
     'COSTO UNIDAD':         0,
