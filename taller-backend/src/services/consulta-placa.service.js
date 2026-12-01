@@ -7,6 +7,15 @@ function normalizarPlaca(value) {
   return /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{6,7}$/.test(placa) ? placa : null;
 }
 
+// El proveedor puede devolver separadores tipográficos (por ejemplo, un guion
+// largo) aunque la placa sea la misma. Solo se ignoran separadores visuales;
+// las letras y números deben coincidir exactamente.
+function normalizarPlacaProveedor(value) {
+  const raw = String(value ?? '').trim().toUpperCase();
+  if (!/^[A-Z0-9\s.\-‐‑‒–—―−]+$/.test(raw)) return null;
+  return normalizarPlaca(raw.replace(/[\s.\-‐‑‒–—―−]/g, ''));
+}
+
 const texto = value => typeof value === 'string' && value.trim() ? value.trim().slice(0, 100) : undefined;
 function datosVehiculo(data) {
   const result = {};
@@ -41,10 +50,10 @@ async function consultarProveedor(placa, { token = process.env.CONSULTAS_PERU_TO
   try { json = await response.json(); } catch { throw fallo(502, 'El proveedor devolvió una respuesta inválida.'); }
   if (json.success === false) throw fallo(404, 'No se encontraron datos para esta placa.');
   const d = json.data;
-  if (json.success !== true || !d || normalizarPlaca(d.plate) !== placa) throw fallo(502, 'La respuesta no corresponde a la placa consultada.');
+  if (json.success !== true || !d || normalizarPlacaProveedor(d.plate) !== placa) throw fallo(502, 'La respuesta no corresponde a la placa consultada.');
   const datos = datosVehiculo({ marca: d.brand, modelo: d.model, color: d.color, n_serie: d.serie, vin: d.vin, n_motor: d.motor });
   if (!datos.marca && !datos.modelo) throw fallo(502, 'El proveedor no devolvió datos útiles del vehículo.');
   return { placa, fuente: 'Consulta vehicular', registrado: false, datos };
 }
 
-module.exports = { normalizarPlaca, datosVehiculo, consultarProveedor };
+module.exports = { normalizarPlaca, normalizarPlacaProveedor, datosVehiculo, consultarProveedor };
