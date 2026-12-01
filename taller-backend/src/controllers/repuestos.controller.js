@@ -1,7 +1,8 @@
 const supabase = require('../config/supabase');
 const { filas: leerFilas } = require('../services/programa.service');
 const XLSX     = require('xlsx');
-const sharp    = require('sharp');
+const { guardarImagen, descartarImagen } = require('../services/imagen-repuesto.service');
+const { validarRepuesto } = require('../utils/repuesto-validacion');
 const path     = require('path');
 const fs       = require('fs');
 
@@ -39,26 +40,25 @@ const createRepuesto = async (req, res) => {
           precio_compra, precio_venta, proveedor, unidad_medida, precio_mayor,
           cantidad_mayor, codigo_barra, marca, moneda, marca_oem, proveedor_oem,
           codigo_oem, codigo_original, precio_dist1, precio_dist2, precio_dist3 } = req.body;
-  if (!nombre) return res.status(400).json({ mensaje: 'El nombre es requerido' });
+  const invalido = validarRepuesto(req.body, true);
+  if (invalido) return res.status(400).json({ mensaje: invalido });
 
-  let imagen = null;
-  if (req.file) {
-    imagen = await procesarImagen(req.file);
-  }
+  let fotoNueva;
 
   const valCodigo = (codigo && String(codigo).trim()) ? String(codigo).trim() : null;
   const valCodigoBarra = (codigo_barra && String(codigo_barra).trim()) ? String(codigo_barra).trim() : null;
 
   try {
+    if (req.file) fotoNueva = await guardarImagen(req.file.buffer, supabase);
     const { data, error } = await supabase
       .from('repuestos')
       .insert([{
         codigo: valCodigo,
-        nombre,
+        nombre: nombre.trim(),
         descripcion,
         categoria,
         stock: Number(stock) || 0,
-        stock_minimo: Number(stock_minimo) || 5,
+        stock_minimo: stock_minimo === undefined || stock_minimo === '' ? 5 : Number(stock_minimo),
         precio_compra: Number(precio_compra) || 0,
         precio_venta: Number(precio_venta) || 0,
         proveedor,
@@ -75,7 +75,7 @@ const createRepuesto = async (req, res) => {
         precio_dist1: Number(precio_dist1) || 0,
         precio_dist2: Number(precio_dist2) || 0,
         precio_dist3: Number(precio_dist3) || 0,
-        imagen
+        imagen: fotoNueva?.url || null
       }])
       .select('id')
       .single();
@@ -83,38 +83,36 @@ const createRepuesto = async (req, res) => {
     if (error) throw error;
     res.status(201).json({ mensaje: 'Repuesto creado', id: data.id });
   } catch (err) {
+    await descartarImagen(fotoNueva, supabase);
     console.error('Error al crear repuesto:', err);
-    res.status(err.code === 'P0001' ? 409 : 500).json({ mensaje: err.code === 'P0001' ? err.message : 'Error al crear repuesto' });
+    res.status(err.status || (err.code === 'P0001' ? 409 : 500)).json({ mensaje: err.status || err.code === 'P0001' ? err.message : 'Error al crear repuesto' });
   }
 };
 
 const updateRepuesto = async (req, res) => {
+  const invalido = validarRepuesto(req.body);
+  if (invalido) return res.status(400).json({ mensaje: invalido });
   const { codigo, nombre, descripcion, categoria, precio_compra, precio_venta,
           proveedor, unidad_medida, precio_mayor, cantidad_mayor,
           codigo_barra, marca, moneda, marca_oem, proveedor_oem, codigo_oem,
           codigo_original, precio_dist1, precio_dist2, precio_dist3 } = req.body;
 
-  const stock        = parseFloat(req.body.stock)        || 0;
   const stock_minimo = parseFloat(req.body.stock_minimo) || 0;
   const valCodigo = (codigo && String(codigo).trim()) ? String(codigo).trim() : null;
   const valCodigoBarra = (codigo_barra && String(codigo_barra).trim()) ? String(codigo_barra).trim() : null;
 
+  let fotoNueva;
   try {
-    let imagen = req.body.imagen_actual || null;
-    if (req.file) {
-      if (req.body.imagen_actual) {
-        const rutaAnterior = path.join(__dirname, '../uploads/repuestos',
-          path.basename(req.body.imagen_actual));
-        if (fs.existsSync(rutaAnterior)) fs.unlinkSync(rutaAnterior);
-      }
-      imagen = await procesarImagen(req.file);
-    }
+    const actual = await supabase.from('repuestos').select('id').eq('id', req.params.id).maybeSingle();
+    if (actual.error) throw actual.error;
+    if (!actual.data) return res.status(404).json({ mensaje: 'El repuesto ya no existe' });
+    if (req.file) fotoNueva = await guardarImagen(req.file.buffer, supabase);
 
     const { error } = await supabase
       .from('repuestos')
       .update({
         codigo: valCodigo,
-        nombre,
+        nombre: nombre.trim(),
         descripcion,
         categoria,
         stock_minimo,
@@ -134,7 +132,7 @@ const updateRepuesto = async (req, res) => {
         precio_dist1: parseFloat(precio_dist1) || 0,
         precio_dist2: parseFloat(precio_dist2) || 0,
         precio_dist3: parseFloat(precio_dist3) || 0,
-        imagen,
+        ...(fotoNueva ? { imagen: fotoNueva.url } : {}),
         updated_at: new Date().toISOString()
       })
       .eq('id', req.params.id);
@@ -142,8 +140,9 @@ const updateRepuesto = async (req, res) => {
     if (error) throw error;
     res.json({ mensaje: 'Repuesto actualizado' });
   } catch (err) {
+    await descartarImagen(fotoNueva, supabase);
     console.error('Error al actualizar repuesto:', err);
-    res.status(err.code === 'P0001' ? 409 : 500).json({ mensaje: err.code === 'P0001' ? err.message : 'Error al actualizar repuesto' });
+    res.status(err.status || (err.code === 'P0001' ? 409 : 500)).json({ mensaje: err.status || err.code === 'P0001' ? err.message : 'Error al actualizar repuesto' });
   }
 };
 
@@ -405,24 +404,6 @@ const importarExcel = async (req, res) => {
 };
 
 // ── Helpers ──
-async function procesarImagen(file) {
-  const nombreOptimizado = `opt_${Date.now()}.webp`;
-  const rutaSalida = path.join(__dirname, '../uploads/repuestos', nombreOptimizado);
-  
-  await sharp(file.path)
-    .resize(400, 400, { fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 80 })
-    .toFile(rutaSalida);
-
-  setTimeout(() => {
-    try {
-      if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
-    } catch (e) {}
-  }, 500);
-
-  return `/uploads/repuestos/${nombreOptimizado}`;
-}
-
 function eliminarImagenDisco(imagenUrl) {
   try {
     const nombre = path.basename(imagenUrl);

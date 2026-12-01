@@ -2,6 +2,8 @@ import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FacturasService } from '../../core/services/facturas.service';
+import { escaparHtml } from '../../core/utils/html-seguro';
+import { imprimirDocumento } from '../../core/utils/imprimir-documento';
 
 @Component({
   selector: 'app-facturas',
@@ -174,22 +176,23 @@ export class FacturasComponent implements OnInit {
   // ── Boleta ──
   imprimirBoleta() {
     const f     = this.datosBoleta || this.facturaDetalle;
+    if (!f) return;
     const fecha = new Date().toLocaleString('es-PE');
 
     const filaServicios = (f.servicios || []).map((s: any) => `
       <tr>
-        <td>${s.servicio}</td>
+        <td>${escaparHtml(s.servicio)}</td>
         <td style="text-align:right">S/ ${parseFloat(s.precio).toFixed(2)}</td>
       </tr>`).join('');
 
     const filaRepuestos = (f.repuestos || []).map((r: any) => `
       <tr>
-        <td>${r.repuesto} x${r.cantidad}</td>
+        <td>${escaparHtml(r.repuesto)} x${escaparHtml(r.cantidad)}</td>
         <td style="text-align:right">S/ ${(r.precio_unitario * r.cantidad).toFixed(2)}</td>
       </tr>`).join('');
 
     const html = `
-      <html><head><title>Factura ${f.numero}</title>
+      <!doctype html><html lang="es"><head><meta charset="utf-8"><title>Factura ${escaparHtml(f.numero)}</title>
       <style>
         body { font-family:'Courier New',monospace; font-size:12px; width:300px; margin:0 auto; }
         h2   { text-align:center; margin:4px 0; font-size:13px; }
@@ -205,13 +208,13 @@ export class FacturasComponent implements OnInit {
       </style></head><body>
       <h2>TALLER MECÁNICO</h2>
       <p class="center">BOLETA DE SERVICIO</p>
-      <p class="center"><strong>${f.numero}</strong></p>
+      <p class="center"><strong>${escaparHtml(f.numero)}</strong></p>
       <hr>
       <p>Fecha: ${fecha}</p>
-      <p>Cliente: ${f.cliente_nombre || '—'}</p>
-      ${f.cliente_dni ? `<p>DNI: ${f.cliente_dni}</p>` : ''}
-      <p>Vehículo: ${f.vehiculo || '—'} (${f.placa || '—'})</p>
-      <p>Orden: ${f.orden_codigo || '—'}</p>
+      <p>Cliente: ${escaparHtml(f.cliente_nombre || '—')}</p>
+      ${f.cliente_dni ? `<p>DNI: ${escaparHtml(f.cliente_dni)}</p>` : ''}
+      <p>Vehículo: ${escaparHtml(f.vehiculo || '—')} (${escaparHtml(f.placa || '—')})</p>
+      <p>Orden: ${escaparHtml(f.orden_codigo || '—')}</p>
       <hr>
       ${filaServicios || filaRepuestos ? `
         <table>
@@ -230,16 +233,12 @@ export class FacturasComponent implements OnInit {
         <p>TOTAL:</p><p>S/ ${parseFloat(f.total).toFixed(2)}</p>
       </div>
       <hr>
-      ${f.pago ? `<p>Pago recibido: S/ ${parseFloat(f.pago.monto).toFixed(2)} (${f.pago.metodo.toUpperCase()})</p>` : ''}
+      ${f.pago ? `<p>Pago recibido: S/ ${parseFloat(f.pago.monto).toFixed(2)} (${escaparHtml(String(f.pago.metodo ?? '').toUpperCase())})</p>` : ''}
       <hr>
       <p class="center">¡Gracias por su preferencia!</p>
       </body></html>`;
 
-    const ventana = window.open('', '_blank', 'width=380,height=650');
-    ventana!.document.write(html);
-    ventana!.document.close();
-    ventana!.focus();
-    setTimeout(() => ventana!.print(), 500);
+    imprimirDocumento(html, `factura-${f.numero}`);
   }
 
   getPagoEstado(estado: string) {

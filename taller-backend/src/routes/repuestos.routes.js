@@ -1,7 +1,7 @@
 const router  = require('express').Router();
 const multer  = require('multer');
 const upload  = require('../config/storage');
-const uploadExcel = multer({ storage: multer.memoryStorage() });
+const uploadExcel = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024 } });
 const {
   getRepuestos, getStockBajo, createRepuesto, updateRepuesto,
   eliminarRepuesto, eliminarGrupal, previewEliminar, importarExcel
@@ -28,5 +28,15 @@ router.delete('/:id',            verificarToken, soloAdmin, eliminarRepuesto);
 router.post('/eliminar-grupal',  verificarToken, soloAdmin, eliminarGrupal);
 router.post('/preview-eliminar', verificarToken, soloAdmin, previewEliminar);
 router.post('/importar',         verificarToken, soloAdmin, uploadExcel.single('archivo'), importarExcel);
+
+router.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    return res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({
+      mensaje: err.code === 'LIMIT_FILE_SIZE' ? 'El archivo supera el máximo de 3 MB.' : 'No se pudo recibir el archivo. Selecciónalo nuevamente.'
+    });
+  }
+  if (err.status === 400) return res.status(400).json({ mensaje: err.message });
+  next(err);
+});
 
 module.exports = router;

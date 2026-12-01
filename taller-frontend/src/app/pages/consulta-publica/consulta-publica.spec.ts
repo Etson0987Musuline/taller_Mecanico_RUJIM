@@ -1,18 +1,25 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ConsultaPublica } from './consulta-publica';
+import { ConsultaPublicaComponent } from './consulta-publica';
 
-describe('ConsultaPublica', () => {
-  let component: ConsultaPublica;
-  let fixture: ComponentFixture<ConsultaPublica>;
+describe('ConsultaPublicaComponent', () => {
+  let component: ConsultaPublicaComponent;
+  let fixture: ComponentFixture<ConsultaPublicaComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ConsultaPublica],
+      imports: [ConsultaPublicaComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ConsultaPublica);
+    fixture = TestBed.createComponent(ConsultaPublicaComponent);
     component = fixture.componentInstance;
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).match(() => true).forEach(req => req.flush([]));
     await fixture.whenStable();
   });
 

@@ -1,12 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-const { PGlite } = await import(
-  new URL(
-    "../../.tmp/sql-check/node_modules/@electric-sql/pglite/dist/index.js",
-    import.meta.url,
-  )
-);
+import { PGlite } from '@electric-sql/pglite';
 let db;
 const query = async (sql, args = []) => (await db.query(sql, args)).rows;
 before(async () => {

@@ -12,9 +12,9 @@ export class VentasService {
   getById(id: number)    { return this.http.get<any>(`${this.url}/${id}`); }
   create(data: any)      { return this.http.post<any>(this.url, data); }
   buscarPorCodigo(codigo: string) {
-    return this.http.get<any>(`${this.url}/buscar/${codigo}`);
+    return this.http.get<any>(`${this.url}/buscar/${encodeURIComponent(codigo)}`);
   }
   buscarRepuesto(q: string) {
-    return this.http.get<any[]>(`${this.urlRep}?q=${q}`);
+    return this.http.get<any[]>(this.urlRep, { params: { q } });
   }
 }

@@ -7,6 +7,8 @@ import { HttpClient } from '@angular/common/http';
 import { RolService } from '../../core/services/rol.service';
 import { environment } from '../../../environments/environment';
 import { coincideRepuesto } from '../../core/utils/busqueda-repuestos';
+import { escaparHtml } from '../../core/utils/html-seguro';
+import { imprimirDocumento } from '../../core/utils/imprimir-documento';
 
 @Component({
   selector: 'app-ventas',
@@ -133,8 +135,8 @@ export class VentasComponent implements OnInit {
         this.cdr.detectChanges();
         setTimeout(() => this.inputCodigo?.nativeElement.focus(), 100);
       },
-      error: () => {
-        this.productoError = `No se encontró: ${codigo}`;
+      error: (err) => {
+        this.productoError = err.error?.mensaje || `No se pudo buscar: ${codigo}`;
         this.codigoBarra   = '';
         this.cdr.detectChanges();
       }
@@ -258,6 +260,7 @@ export class VentasComponent implements OnInit {
 
   imprimirBoleta() {
     const v    = this.ventaExitosa;
+    if (!v) return;
     const fecha = new Date(v.fecha).toLocaleString('es-PE');
     const filas = v.items.map((i: any) => {
       const desc      = parseFloat(i.descuento) || 0;
@@ -265,15 +268,15 @@ export class VentasComponent implements OnInit {
       const subtot    = precioFin * i.cantidad;
       return `
         <tr>
-          <td>${i.nombre}${desc > 0 ? `<br><small style="color:#666">Desc: -S/${desc.toFixed(2)}</small>` : ''}</td>
-          <td style="text-align:center">${i.cantidad}</td>
+          <td>${escaparHtml(i.nombre)}${desc > 0 ? `<br><small style="color:#666">Desc: -S/${desc.toFixed(2)}</small>` : ''}</td>
+          <td style="text-align:center">${escaparHtml(i.cantidad)}</td>
           <td style="text-align:right">S/ ${precioFin.toFixed(2)}</td>
           <td style="text-align:right">S/ ${subtot.toFixed(2)}</td>
         </tr>`;
     }).join('');
 
     const html = `
-      <html><head><title>Boleta ${v.numero}</title>
+      <!doctype html><html lang="es"><head><meta charset="utf-8"><title>Boleta ${escaparHtml(v.numero)}</title>
       <style>
         body { font-family:'Courier New',monospace; font-size:12px; width:300px; margin:0 auto; }
         h2   { text-align:center; margin:4px 0; font-size:14px; }
@@ -287,12 +290,12 @@ export class VentasComponent implements OnInit {
       </style></head><body>
       <h2>TALLER MECÁNICO</h2>
       <p class="center">BOLETA DE VENTA ELECTRÓNICA</p>
-      <p class="center"><strong>${v.numero}</strong></p>
+      <p class="center"><strong>${escaparHtml(v.numero)}</strong></p>
       <hr>
       <p>Fecha: ${fecha}</p>
-      <p>Cliente: ${v.cliente}</p>
-      ${v.dni ? `<p>DNI: ${v.dni}</p>` : ''}
-      <p>Pago: ${v.metodo.toUpperCase()}</p>
+      <p>Cliente: ${escaparHtml(v.cliente)}</p>
+      ${v.dni ? `<p>DNI: ${escaparHtml(v.dni)}</p>` : ''}
+      <p>Pago: ${escaparHtml(String(v.metodo ?? '').toUpperCase())}</p>
       <hr>
       <table>
         <tr><th>Producto</th><th>Cant</th><th>P.Unit</th><th>Total</th></tr>
@@ -320,11 +323,7 @@ export class VentasComponent implements OnInit {
       <p class="center">Conserve su comprobante</p>
       </body></html>`;
 
-    const ventana = window.open('', '_blank', 'width=380,height=600');
-    ventana!.document.write(html);
-    ventana!.document.close();
-    ventana!.focus();
-    setTimeout(() => ventana!.print(), 500);
+    imprimirDocumento(html, `boleta-${v.numero}`);
   }
 
   // ── Historial ──

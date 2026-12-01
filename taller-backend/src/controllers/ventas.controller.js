@@ -1,19 +1,18 @@
 const supabase = require('../config/supabase');
 
 const buscarPorCodigo = async (req, res) => {
-  const { codigo } = req.params;
+  const codigo = String(req.params.codigo || '').trim();
+  if (!codigo || codigo.length > 200) return res.status(400).json({ mensaje: 'Ingresa un código válido' });
   try {
-    const { data, error } = await supabase
-      .from('repuestos')
-      .select('*')
-      .or(`codigo_barra.eq.${codigo},codigo.eq.${codigo},codigo_original.eq.${codigo}`)
-      .limit(1);
-
-    if (error) throw error;
-    if (!data || data.length === 0) {
-      return res.status(404).json({ mensaje: 'Producto no encontrado' });
+    // Los códigos se comparan como valores, nunca como sintaxis de filtros.
+    // Un código de barras tiene prioridad frente a un código interno coincidente.
+    for (const campo of ['codigo_barra', 'codigo', 'codigo_original']) {
+      const { data, error } = await supabase.from('repuestos').select('*').eq(campo, codigo).order('id').limit(2);
+      if (error) throw error;
+      if (data?.length > 1) return res.status(409).json({ mensaje: 'El código corresponde a varios productos. Selecciona el repuesto por nombre.' });
+      if (data?.length) return res.json(data[0]);
     }
-    res.json(data[0]);
+    return res.status(404).json({ mensaje: 'Producto no encontrado' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ mensaje: 'Error al buscar producto' });
