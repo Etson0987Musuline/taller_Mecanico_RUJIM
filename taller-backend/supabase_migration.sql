@@ -199,7 +199,11 @@ CREATE TABLE IF NOT EXISTS public.detalle_ventas (
   subtotal NUMERIC(10,2) NOT NULL,
   producto_nombre VARCHAR(150) DEFAULT NULL,
   producto_codigo VARCHAR(50) DEFAULT NULL,
-  descuento NUMERIC(10,2) NOT NULL DEFAULT 0.00
+  descuento NUMERIC(10,2) NOT NULL DEFAULT 0.00,
+  es_externo BOOLEAN NOT NULL DEFAULT FALSE,
+  proveedor_externo VARCHAR(150) DEFAULT NULL,
+  producto_descripcion TEXT DEFAULT NULL,
+  precio_compra NUMERIC(10,2) NOT NULL DEFAULT 0.00
 );
 
 -- =============================================================================

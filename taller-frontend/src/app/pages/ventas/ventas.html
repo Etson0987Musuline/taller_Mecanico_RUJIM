@@ -108,6 +108,10 @@
                    class="text-center text-muted py-4">
                 <i class="bi bi-box-seam" style="font-size:2rem"></i>
                 <p class="mt-2 mb-0 small">No se encontraron productos</p>
+                <button *ngIf="busqueda.trim()" type="button" class="btn btn-sm btn-outline-primary mt-2"
+                        (click)="abrirProductoExterno(busqueda)">
+                  <i class="bi bi-box-arrow-up-right me-1"></i>Marcar “{{ busqueda }}” como producto externo
+                </button>
               </div>
 
               <div class="productos-grid">
@@ -227,7 +231,13 @@
                         </span>
                       </div>
 
-                      <app-ubicacion-salida [formulario]="item"></app-ubicacion-salida>
+                      <span *ngIf="item.es_externo" class="badge bg-info-subtle text-info-emphasis border border-info-subtle mt-1">
+                        Producto externo · Proveedor: {{ item.proveedor_externo }}
+                      </span>
+                      <small *ngIf="item.es_externo && item.descripcion" class="d-block text-muted mt-1">
+                        {{ item.descripcion }}
+                      </small>
+                      <app-ubicacion-salida *ngIf="!item.es_externo" [formulario]="item"></app-ubicacion-salida>
                       <!-- Info costo — solo admin ve esto -->
                       <div *ngIf="rol.isAdmin()" class="text-muted"
                            style="font-size:0.68rem">
@@ -460,7 +470,13 @@
         </thead>
         <tbody>
           <tr *ngFor="let d of ventaDetalle.detalle">
-            <td class="small">{{ d.producto }}<small *ngIf="d.ubicacion_salida" class="d-block text-muted">Origen: {{ d.ubicacion_salida.zona === 'almacen' ? 'Almacén' : d.ubicacion_salida.zona === 'tienda' ? 'Tienda' : 'Sin ubicar' }} {{ d.ubicacion_salida.estante }}{{ d.ubicacion_salida.posicion }}</small></td>
+            <td class="small">
+              {{ d.producto }}
+              <span *ngIf="d.es_externo" class="badge bg-info-subtle text-info-emphasis ms-1">Externo</span>
+              <small *ngIf="d.es_externo && d.proveedor_externo" class="d-block text-muted">Proveedor: {{ d.proveedor_externo }}</small>
+              <small *ngIf="d.es_externo && d.producto_descripcion" class="d-block text-muted">{{ d.producto_descripcion }}</small>
+              <small *ngIf="!d.es_externo && d.ubicacion_salida" class="d-block text-muted">Origen: {{ d.ubicacion_salida.zona === 'almacen' ? 'Almacén' : d.ubicacion_salida.zona === 'tienda' ? 'Tienda' : 'Sin ubicar' }} {{ d.ubicacion_salida.estante }}{{ d.ubicacion_salida.posicion }}</small>
+            </td>
             <td>{{ d.cantidad }}</td>
             <td>S/ {{ d.precio_unitario | number:'1.2-2' }}</td>
             <td>
@@ -489,6 +505,57 @@
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" (click)="mostrarDetalle=false">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para añadir un artículo bajo pedido, sin afectar el inventario -->
+<div class="modal-backdrop-custom" *ngIf="mostrarProductoExterno" (click)="mostrarProductoExterno=false"></div>
+<div class="modal-custom" *ngIf="mostrarProductoExterno" role="dialog" aria-modal="true" aria-labelledby="productoExternoTitulo">
+  <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h5 id="productoExternoTitulo" class="modal-title fw-bold">
+        <i class="bi bi-box-arrow-up-right me-2 text-primary"></i>Producto externo / por encargo
+      </h5>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="mostrarProductoExterno=false"></button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info py-2 small">
+        Este artículo se agregará a la venta sin descontar ni crear existencias en Repuestos.
+      </div>
+      <div *ngIf="errorProductoExterno" class="alert alert-danger py-2" role="alert">{{ errorProductoExterno }}</div>
+      <label class="form-label" for="productoExternoNombre">Nombre del producto *</label>
+      <input id="productoExternoNombre" class="form-control mb-3" maxlength="150"
+             [(ngModel)]="productoExternoForm.nombre" placeholder="Ej. Bomba de agua Toyota Yaris">
+      <label class="form-label" for="productoExternoDescripcion">Descripción</label>
+      <textarea id="productoExternoDescripcion" class="form-control mb-3" rows="2" maxlength="1000"
+                [(ngModel)]="productoExternoForm.descripcion" placeholder="Marca, modelo compatible u otros detalles"></textarea>
+      <label class="form-label" for="productoExternoProveedor">Proveedor / tienda *</label>
+      <input id="productoExternoProveedor" class="form-control mb-3" maxlength="150"
+             [(ngModel)]="productoExternoForm.proveedor" placeholder="Dónde se comprará el producto">
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <label class="form-label" for="productoExternoCosto">Costo de compra (S/) *</label>
+          <input id="productoExternoCosto" class="form-control" type="number" min="0" max="1000000" step="0.01"
+                 [(ngModel)]="productoExternoForm.precio_compra">
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="productoExternoPrecio">Precio de venta (S/) *</label>
+          <input id="productoExternoPrecio" class="form-control" type="number" min="0.01" max="1000000" step="0.01"
+                 [(ngModel)]="productoExternoForm.precio_venta">
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="productoExternoCantidad">Cantidad *</label>
+          <input id="productoExternoCantidad" class="form-control" type="number" min="1" max="10000" step="1"
+                 [(ngModel)]="productoExternoForm.cantidad">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="mostrarProductoExterno=false">Cancelar</button>
+      <button type="button" class="btn btn-primary" (click)="agregarProductoExterno()">
+        <i class="bi bi-cart-plus me-1"></i>Agregar a la venta
+      </button>
     </div>
   </div>
 </div>

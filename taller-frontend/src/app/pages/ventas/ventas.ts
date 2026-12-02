@@ -34,6 +34,9 @@ export class VentasComponent implements OnInit {
   yaBusco            = false;
   cargandoProductos  = false;
   errorCatalogo      = '';
+  mostrarProductoExterno = false;
+  productoExternoForm: any = {};
+  errorProductoExterno = '';
 
   // Carrito
   carrito:      any[] = [];
@@ -151,6 +154,34 @@ export class VentasComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
+  abrirProductoExterno(nombreBuscado = '') {
+    this.productoExternoForm = { nombre: nombreBuscado.trim(), descripcion: '', proveedor: '', precio_compra: 0, precio_venta: 0, cantidad: 1 };
+    this.mostrarProductoExterno = true;
+    this.errorProductoExterno = '';
+  }
+
+  agregarProductoExterno() {
+    const f = this.productoExternoForm;
+    const nombre = String(f.nombre || '').trim();
+    const proveedor = String(f.proveedor || '').trim();
+    const costo = Number(f.precio_compra);
+    const precio = Number(f.precio_venta);
+    const cantidad = Number(f.cantidad);
+    if (!nombre || nombre.length > 150 || !proveedor || proveedor.length > 150 || String(f.descripcion || '').trim().length > 1000 || !Number.isSafeInteger(cantidad) || cantidad < 1 || cantidad > 10000 || !Number.isFinite(costo) || costo < 0 || costo > 1000000 || !Number.isFinite(precio) || precio <= 0 || precio > 1000000 || precio < costo) {
+      this.errorProductoExterno = 'Completa el producto y proveedor. La cantidad debe ser entera y el precio de venta debe cubrir el costo.';
+      return;
+    }
+    this.carrito.push({
+      es_externo: true, repuesto_id: null, nombre, descripcion: String(f.descripcion || '').trim(),
+      proveedor_externo: proveedor, codigo: 'ENCARGO', categoria: 'Producto externo', imagen: null,
+      precio_compra: costo, precio_unitario: precio, cantidad, stock_max: 10000,
+      descuento: 0, mostrarDescuento: false, _ubicaciones: [], ubicacion_salida: null,
+    });
+    this.mostrarProductoExterno = false;
+    this.errorProductoExterno = '';
+    this.cdr.detectChanges();
+  }
+
   // ── Código de barras ──
   onCodigoKeydown(event: KeyboardEvent) {
     if (event.key === 'Enter') this.buscarPorCodigo();
@@ -236,6 +267,7 @@ export class VentasComponent implements OnInit {
   }
 
   stockCritico(item: any) {
+    if (item.es_externo) return false;
     return item.cantidad >= item.stock_max * 0.8;
   }
 
@@ -262,7 +294,7 @@ export class VentasComponent implements OnInit {
 
   procesarVenta() {
     if (this.carrito.length === 0) return;
-    const errorUbicacion = this.carrito.map(validarSalida).find(Boolean);
+    const errorUbicacion = this.carrito.filter(i => !i.es_externo).map(validarSalida).find(Boolean);
     if (errorUbicacion) { this.productoError = errorUbicacion; return; }
     this.procesando = true;
     const payload = {
@@ -270,12 +302,16 @@ export class VentasComponent implements OnInit {
       cliente_dni:    this.clienteDni,
       metodo_pago:    this.metodoPago,
       items: this.carrito.map(i => ({
+        es_externo: i.es_externo || false,
         repuesto_id:     i.repuesto_id,
         ubicacion_salida: i.ubicacion_salida,
         cantidad:        i.cantidad,
         precio_unitario: i.precio_unitario,
+        precio_compra:   i.precio_compra,
         descuento:       parseFloat(i.descuento) || 0,
         nombre:          i.nombre,
+        descripcion:     i.descripcion || '',
+        proveedor_externo: i.proveedor_externo || '',
         codigo:          i.codigo
       }))
     };
@@ -316,7 +352,7 @@ export class VentasComponent implements OnInit {
       const subtot    = precioFin * i.cantidad;
       return `
         <tr>
-          <td>${escaparHtml(i.nombre)}${desc > 0 ? `<br><small style="color:#666">Desc: -S/${desc.toFixed(2)}</small>` : ''}</td>
+          <td>${escaparHtml(i.nombre)}${i.es_externo ? '<br><small style="color:#155e75">PRODUCTO EXTERNO</small>' : ''}${i.es_externo && i.proveedor_externo ? `<br><small style="color:#666">Proveedor: ${escaparHtml(i.proveedor_externo)}</small>` : ''}${i.es_externo && i.descripcion ? `<br><small style="color:#666">${escaparHtml(i.descripcion)}</small>` : ''}${desc > 0 ? `<br><small style="color:#666">Desc: -S/${desc.toFixed(2)}</small>` : ''}</td>
           <td style="text-align:center">${escaparHtml(i.cantidad)}</td>
           <td style="text-align:right">S/ ${precioFin.toFixed(2)}</td>
           <td style="text-align:right">S/ ${subtot.toFixed(2)}</td>
