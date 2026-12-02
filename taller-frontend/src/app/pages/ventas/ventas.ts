@@ -6,7 +6,7 @@ import { VentasService } from '../../core/services/ventas.service';
 import { HttpClient } from '@angular/common/http';
 import { RolService } from '../../core/services/rol.service';
 import { environment } from '../../../environments/environment';
-import { coincideRepuesto } from '../../core/utils/busqueda-repuestos';
+import { buscarRepuestos } from '../../core/utils/busqueda-repuestos';
 import { escaparHtml } from '../../core/utils/html-seguro';
 import { imprimirDocumento } from '../../core/utils/imprimir-documento';
 
@@ -42,6 +42,7 @@ export class VentasComponent implements OnInit {
   metodos       = ['efectivo','tarjeta','transferencia','yape','plin'];
   procesando    = false;
   productoError = '';
+  avisoBusquedaCodigo = '';
 
   // Código de barras
   codigoBarra = '';
@@ -115,7 +116,7 @@ export class VentasComponent implements OnInit {
     if (this.categoriaActiva !== 'Todas')
       resultado = resultado.filter(p => p.categoria?.trim() === this.categoriaActiva);
     if (q)
-      resultado = resultado.filter(p => coincideRepuesto(p, q));
+      resultado = buscarRepuestos(resultado, q);
     this.productosMostrados = resultado.slice(0, 20);
     this.cdr.detectChanges();
   }
@@ -128,6 +129,7 @@ export class VentasComponent implements OnInit {
   limpiarBusqueda() {
     this.busqueda          = '';
     this.yaBusco           = false;
+    this.avisoBusquedaCodigo = '';
     this.productosMostrados = [];
     this.cdr.detectChanges();
   }
@@ -141,6 +143,7 @@ export class VentasComponent implements OnInit {
     const codigo = this.codigoBarra.trim();
     if (!codigo) return;
     this.productoError = '';
+    this.avisoBusquedaCodigo = '';
     this.ventasService.buscarPorCodigo(codigo).subscribe({
       next: (producto) => {
         this.agregarAlCarrito(producto);
@@ -149,8 +152,21 @@ export class VentasComponent implements OnInit {
         setTimeout(() => this.inputCodigo?.nativeElement.focus(), 100);
       },
       error: (err) => {
-        this.productoError = err.error?.mensaje || `No se pudo buscar: ${codigo}`;
         this.codigoBarra   = '';
+        if (err.status === 404 || err.status === 409) {
+          const coincidencias = buscarRepuestos(this.todosProductos, codigo);
+          if (coincidencias.length) {
+            this.busqueda = codigo;
+            this.categoriaActiva = 'Todas';
+            this.productosMostrados = coincidencias.slice(0, 20);
+            this.yaBusco = true;
+            this.avisoBusquedaCodigo = `No encontré un código exacto. Estas son las coincidencias para “${codigo}”; elige el producto correcto.`;
+            this.cdr.detectChanges();
+            setTimeout(() => this.inputBusqueda?.nativeElement.focus(), 100);
+            return;
+          }
+        }
+        this.productoError = err.error?.mensaje || `No se pudo buscar: ${codigo}`;
         this.cdr.detectChanges();
       }
     });
