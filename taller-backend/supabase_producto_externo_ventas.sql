@@ -31,10 +31,8 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM usuarios WHERE id=p_usuario AND rol IN ('admin','mecanico') AND activo=true) THEN
     RAISE EXCEPTION 'Acceso no autorizado.';
   END IF;
-  IF jsonb_typeof(p_venta->'items') IS DISTINCT FROM 'array' THEN
-    RAISE EXCEPTION 'Carrito no válido.';
-  END IF;
-  IF jsonb_array_length(p_venta->'items') NOT BETWEEN 1 AND 100 THEN
+  IF jsonb_typeof(p_venta->'items') IS DISTINCT FROM 'array'
+     OR jsonb_array_length(p_venta->'items') NOT BETWEEN 1 AND 100 THEN
     RAISE EXCEPTION 'Carrito no válido.';
   END IF;
 

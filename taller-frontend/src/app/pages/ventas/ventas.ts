@@ -43,6 +43,7 @@ export class VentasComponent implements OnInit {
   clienteNombre = '';
   clienteDni    = '';
   metodoPago    = 'efectivo';
+  incluirIGV    = true;
   metodos       = ['efectivo','tarjeta','transferencia','yape','plin'];
   procesando    = false;
   productoError = '';
@@ -272,8 +273,8 @@ export class VentasComponent implements OnInit {
   }
 
   get subtotal()   { return this.carrito.reduce((a, i) => a + this.totalItem(i), 0); }
-  get igv()        { return this.subtotal * 0.18; }
-  get total()      { return this.subtotal + this.igv; }
+  get igv()        { return this.incluirIGV ? Math.round(this.subtotal * 0.18 * 100) / 100 : 0; }
+  get total()      { return Math.round((this.subtotal + this.igv) * 100) / 100; }
   get totalItems() { return this.carrito.reduce((a, i) => a + i.cantidad, 0); }
   get hayDescuentos() {
     return this.carrito.some(i => (parseFloat(i.descuento) || 0) > 0);
@@ -287,6 +288,7 @@ export class VentasComponent implements OnInit {
     this.clienteNombre = '';
     this.clienteDni    = '';
     this.metodoPago    = 'efectivo';
+    this.incluirIGV    = true;
     this.productoError = '';
     this.ventaExitosa  = null;
     this.cdr.detectChanges();
@@ -301,6 +303,7 @@ export class VentasComponent implements OnInit {
       cliente_nombre: this.clienteNombre || 'Cliente general',
       cliente_dni:    this.clienteDni,
       metodo_pago:    this.metodoPago,
+      incluir_igv:    this.incluirIGV,
       items: this.carrito.map(i => ({
         es_externo: i.es_externo || false,
         repuesto_id:     i.repuesto_id,
@@ -323,9 +326,10 @@ export class VentasComponent implements OnInit {
           dni:             this.clienteDni,
           metodo:          this.metodoPago,
           items:           [...this.carrito],
-          subtotal:        this.subtotal,
-          igv:             this.igv,
-          total:           this.total,
+          subtotal:        Number(res.subtotal ?? this.subtotal),
+          igv:             Number(res.igv ?? this.igv),
+          incluye_igv:     res.incluye_igv ?? this.incluirIGV,
+          total:           Number(res.total ?? this.total),
           totalDescuentos: this.totalDescuentos,
           fecha:           new Date()
         };
@@ -394,7 +398,7 @@ export class VentasComponent implements OnInit {
           <td class="right">S/ ${v.subtotal.toFixed(2)}</td>
         </tr>
         <tr>
-          <td colspan="3">IGV (18%)</td>
+          <td colspan="3">${v.incluye_igv ? 'IGV (18%)' : 'IGV no aplicado'}</td>
           <td class="right">S/ ${v.igv.toFixed(2)}</td>
         </tr>
         <tr>

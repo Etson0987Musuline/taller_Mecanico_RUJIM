@@ -308,6 +308,14 @@
 
               <!-- Totales -->
               <div *ngIf="carrito.length > 0" class="px-3 py-2 border-top">
+                <div class="form-check form-switch d-flex align-items-center gap-2 p-2 mb-2 rounded bg-light">
+                  <input id="ventasIncluirIgv" class="form-check-input mt-0 ms-0 flex-shrink-0"
+                         type="checkbox" role="switch" [(ngModel)]="incluirIGV">
+                  <label for="ventasIncluirIgv" class="form-check-label fw-semibold flex-grow-1">
+                    Añadir IGV (18%)
+                  </label>
+                  <small class="text-muted">{{ incluirIGV ? 'Aplicado' : 'No aplicado' }}</small>
+                </div>
                 <div *ngIf="hayDescuentos"
                      class="d-flex justify-content-between small text-danger mb-1">
                   <span><i class="bi bi-percent me-1"></i>Descuentos:</span>
@@ -318,8 +326,8 @@
                   <span>S/ {{ subtotal | number:'1.2-2' }}</span>
                 </div>
                 <div class="d-flex justify-content-between small text-muted mb-1">
-                  <span>IGV (18%):</span>
-                  <span>S/ {{ igv | number:'1.2-2' }}</span>
+                  <span>{{ incluirIGV ? 'IGV (18%):' : 'IGV:' }}</span>
+                  <span>{{ incluirIGV ? ('S/ ' + (igv | number:'1.2-2')) : 'No aplicado' }}</span>
                 </div>
                 <div class="d-flex justify-content-between fw-bold">
                   <span>TOTAL:</span>
@@ -495,8 +503,8 @@
         <span>S/ {{ ventaDetalle.subtotal | number:'1.2-2' }}</span>
       </div>
       <div class="d-flex justify-content-between small">
-        <span>IGV:</span>
-        <span>S/ {{ ventaDetalle.igv | number:'1.2-2' }}</span>
+        <span>{{ ventaDetalle.incluye_igv ? 'IGV (18%):' : 'IGV:' }}</span>
+        <span>{{ ventaDetalle.incluye_igv ? ('S/ ' + (ventaDetalle.igv | number:'1.2-2')) : 'No aplicado' }}</span>
       </div>
       <div class="d-flex justify-content-between fw-bold">
         <span>Total:</span>

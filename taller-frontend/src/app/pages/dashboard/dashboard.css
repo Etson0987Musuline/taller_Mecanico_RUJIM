@@ -127,17 +127,39 @@
   color: #ffffff !important;
 }
 
-.sidebar-footer {
-  padding: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.usuario-info {
+.dashboard-topbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
+  justify-content: flex-end;
+  min-height: 60px;
+  margin: -2rem -2rem 1.5rem;
+  padding: 0.75rem 2rem;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.topbar-user-label {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.topbar-user-label > div:first-child {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-logout {
+  white-space: nowrap;
 }
 
 .avatar {
@@ -161,4 +183,13 @@
   background: #f8fafc !important;
   color: #1e293b !important;
   padding: 2rem;
+}
+
+@media (max-width: 576px) {
+  .main-content { padding: 1rem; }
+  .dashboard-topbar { margin: -1rem -1rem 1rem; padding: 0.65rem 1rem; }
+  .topbar-user { width: 100%; gap: 0.55rem; }
+  .topbar-user-label { flex: 1; }
+  .topbar-user-label > div:first-child { max-width: 100%; }
+  .topbar-logout { padding-inline: 0.5rem; }
 }

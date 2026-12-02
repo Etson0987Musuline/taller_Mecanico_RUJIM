@@ -22,23 +22,22 @@
       </a>
     </nav>
 
-    <div class="sidebar-footer">
-      <div class="usuario-info">
-        <div class="avatar">{{ usuario?.nombre?.charAt(0) }}</div>
-        <div class="sidebar-title">
-          <div class="fw-semibold small">{{ usuario?.nombre }}</div>
-          <div class="text-muted" style="font-size:0.7rem">{{ usuario?.rol }}</div>
-        </div>
-      </div>
-      <button class="btn btn-outline-danger btn-sm w-100 mt-2" (click)="logout()">
-        <i class="bi bi-box-arrow-right me-1"></i>
-        <span class="nav-label">Cerrar sesión</span>
-      </button>
-    </div>
   </aside>
 
   <!-- Contenido principal -->
   <main class="main-content">
+    <header class="dashboard-topbar">
+      <div class="topbar-user">
+        <div class="avatar">{{ usuario?.nombre?.charAt(0) }}</div>
+        <div class="topbar-user-label">
+          <div class="fw-semibold">{{ usuario?.nombre }}</div>
+          <div class="small text-muted">{{ usuario?.rol === 'admin' ? 'Administrador' : usuario?.rol === 'mecanico' ? 'Mecánico' : 'Cliente' }}</div>
+        </div>
+        <button class="btn btn-outline-danger btn-sm topbar-logout" (click)="logout()">
+          <i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión
+        </button>
+      </div>
+    </header>
     <router-outlet></router-outlet>
   </main>
 
