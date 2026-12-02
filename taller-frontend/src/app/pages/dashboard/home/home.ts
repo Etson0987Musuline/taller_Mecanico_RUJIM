@@ -7,6 +7,9 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { OrdenesService } from '../../../core/services/ordenes.service';
 import { environment } from '../../../../environments/environment';
+import * as XLSX from 'xlsx';
+import { saveAs } from 'file-saver';
+import { escaparHtml } from '../../../core/utils/html-seguro';
 
 @Component({
   selector: 'app-home',
@@ -27,6 +30,10 @@ export class HomeComponent implements OnInit {
   repuestosCriticos: any[] = [];
   placaBusqueda = '';
   fechaActual = new Date();
+  periodoReporte: 'semana' | 'mes' = 'semana';
+  reportePeriodo: any = null;
+  cargandoReporte = false;
+  errorReporte = '';
 
   // Catálogo y Precios de Productos en Vivo
   productos: any[] = [];
@@ -69,6 +76,7 @@ export class HomeComponent implements OnInit {
     this.cargarListos();
     this.cargarStockCritico();
     this.cargarProductos();
+    this.cargarReportePeriodo();
   }
 
   refrescarTodo() {
@@ -78,6 +86,7 @@ export class HomeComponent implements OnInit {
     this.cargarListos();
     this.cargarStockCritico();
     this.cargarProductos();
+    this.cargarReportePeriodo();
     setTimeout(() => {
       this.refrescando = false;
       this.mostrarToast('Datos actualizados');
@@ -99,6 +108,86 @@ export class HomeComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  cargarReportePeriodo() {
+    this.cargandoReporte = true;
+    this.errorReporte = '';
+    this.http.get<any>(`${environment.apiUrl}/ordenes/reporte-periodo`, { params: { periodo: this.periodoReporte } }).subscribe({
+      next: data => {
+        this.reportePeriodo = data;
+        this.cargandoReporte = false;
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        this.errorReporte = err.error?.mensaje || 'No se pudo cargar el reporte.';
+        this.cargandoReporte = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  seleccionarPeriodoReporte(periodo: 'semana' | 'mes') {
+    if (this.periodoReporte === periodo && this.reportePeriodo) return;
+    this.periodoReporte = periodo;
+    this.cargarReportePeriodo();
+  }
+
+  getMaxReporteDia(): number {
+    return Math.max(1, ...(this.reportePeriodo?.porDia || []).map((d: any) => Number(d.taller) + Number(d.mostrador)));
+  }
+
+  descargarReporteExcel() {
+    if (!this.reportePeriodo) return;
+    const r = this.reportePeriodo;
+    const libro = XLSX.utils.book_new();
+    const resumen = [
+      ['REPORTE RUJIM', r.periodo === 'semana' ? 'Semanal' : 'Mensual'],
+      ['Período', `${r.desde} a ${r.hasta}`],
+      [], ['RESUMEN DE VENTAS', 'Monto (S/)'],
+      ['Taller', r.ventas.taller], ['Mostrador', r.ventas.mostrador], ['Total', r.ventas.total],
+      ['Transacciones', r.ventas.transacciones], ['Vehículos con mantenimiento completado', r.totalVehiculos],
+    ];
+    XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet(resumen), 'Resumen');
+    XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet((r.porDia || []).map((d: any) => ({ Fecha: d.fecha, 'Taller (S/)': d.taller, 'Mostrador (S/)': d.mostrador, 'Total (S/)': d.taller + d.mostrador }))), 'Ventas por día');
+    XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet((r.vehiculos || []).map((v: any) => ({ Placa: v.placa || '', Vehículo: v.vehiculo || '', 'N° de orden': v.codigo || '', Estado: v.estado || '', 'Fecha de ingreso': v.fecha_ingreso || '' }))), 'Vehículos atendidos');
+    const buffer = XLSX.write(libro, { bookType: 'xlsx', type: 'array' });
+    saveAs(new Blob([buffer], { type: 'application/octet-stream' }), `reporte_${r.periodo}_${r.desde}_${r.hasta}.xlsx`);
+  }
+
+  descargarReportePdf() {
+    if (!this.reportePeriodo) return;
+    const r = this.reportePeriodo;
+    const dinero = (n: number) => `S/ ${Number(n || 0).toFixed(2)}`;
+    const filasVentas = (r.porDia || []).map((d: any) => `<tr><td>${escaparHtml(d.fecha)}</td><td>${dinero(d.taller)}</td><td>${dinero(d.mostrador)}</td><td>${dinero(d.taller + d.mostrador)}</td></tr>`).join('');
+    const filasVehiculos = (r.vehiculos || []).map((v: any) => `<tr><td>${escaparHtml(v.placa || '—')}</td><td>${escaparHtml(v.vehiculo || '—')}</td><td>${escaparHtml(v.codigo || '—')}</td><td>${escaparHtml(v.estado || '—')}</td><td>${escaparHtml(String(v.fecha_ingreso || '').slice(0, 10))}</td></tr>`).join('');
+    const tituloPeriodo = r.periodo === 'semana' ? 'Semanal' : 'Mensual';
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte ${tituloPeriodo} RUJIM</title><style>
+      @page{size:A4;margin:16mm}body{font:12px Arial,sans-serif;color:#172033}h1{font-size:21px;margin:0 0 5px}h2{font-size:15px;margin:22px 0 8px}.muted{color:#64748b}.cards{display:flex;gap:12px;margin:18px 0}.card{flex:1;border:1px solid #dbe3ef;border-radius:8px;padding:12px}.card strong{display:block;font-size:17px;margin-top:6px}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;border-bottom:1px solid #dbe3ef;padding:7px}th{background:#f1f5f9}footer{margin-top:24px;color:#64748b;font-size:10px}@media print{tr{page-break-inside:avoid}}
+      </style></head><body><h1>Taller Mecánico RUJIM</h1><div class="muted">Reporte ${tituloPeriodo} · ${escaparHtml(r.desde)} al ${escaparHtml(r.hasta)}</div>
+      <div class="cards"><div class="card">Ventas totales<strong>${dinero(r.ventas.total)}</strong></div><div class="card">Taller<strong>${dinero(r.ventas.taller)}</strong></div><div class="card">Mostrador<strong>${dinero(r.ventas.mostrador)}</strong></div><div class="card">Vehículos atendidos<strong>${Number(r.totalVehiculos || 0)}</strong></div></div>
+      <h2>Ventas por día</h2><table><thead><tr><th>Fecha</th><th>Taller</th><th>Mostrador</th><th>Total</th></tr></thead><tbody>${filasVentas || '<tr><td colspan="4">Sin ventas en el período</td></tr>'}</tbody></table>
+      <h2>Vehículos con mantenimiento completado</h2><table><thead><tr><th>Placa</th><th>Vehículo</th><th>Orden</th><th>Estado</th><th>Fecha de ingreso</th></tr></thead><tbody>${filasVehiculos || '<tr><td colspan="5">Sin mantenimientos completados en el período</td></tr>'}</tbody></table><footer>Generado desde el dashboard RUJIM.</footer></body></html>`;
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-10000px;top:0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentDocument;
+    if (!doc) { iframe.remove(); this.mostrarToast('No se pudo preparar el PDF.'); return; }
+    let impresionIniciada = false;
+    doc.open(); doc.write(html); doc.close();
+    const imprimir = () => {
+      if (impresionIniciada) return;
+      impresionIniciada = true;
+      try {
+        iframe.contentWindow?.addEventListener('afterprint', () => iframe.remove(), { once: true });
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => iframe.remove(), 60000);
+      } catch { iframe.remove(); this.mostrarToast('No se pudo abrir la impresión del reporte.'); }
+    };
+    iframe.onload = () => setTimeout(imprimir, 150);
+    setTimeout(() => { if (iframe.isConnected) imprimir(); }, 500);
   }
 
   cargarListos() {

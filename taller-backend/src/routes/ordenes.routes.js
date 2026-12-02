@@ -1,14 +1,15 @@
 const router = require('express').Router();
 const {
-  getOrdenes, getOrdenById, createOrden, updateEstado, getEstadisticas,
+  getOrdenes, getOrdenById, createOrden, updateEstado, getEstadisticas, getReportePeriodo,
   agregarServicio, eliminarServicio, agregarRepuesto, eliminarRepuesto,
   updateManoObra, eliminarOrden, updateOrden
 } = require('../controllers/ordenes.controller');
 const { verificarToken,soloAdmin } = require('../middlewares/auth.middleware');
 const {alcanceOrden}=require('../middlewares/alcance.middleware');
 router.use(verificarToken);
-router.use('/:id', (req,res,next)=>req.params.id==='estadisticas'?next():alcanceOrden(req,res,next));
+router.use('/:id', (req,res,next)=>['estadisticas','reporte-periodo'].includes(req.params.id)?next():alcanceOrden(req,res,next));
 
+router.get('/reporte-periodo', verificarToken, soloAdmin, getReportePeriodo);
 router.get('/estadisticas',           verificarToken, soloAdmin, getEstadisticas);
 router.get('/',                       verificarToken, getOrdenes);
 router.get('/:id',                    verificarToken, getOrdenById);

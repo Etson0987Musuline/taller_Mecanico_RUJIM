@@ -1,5 +1,58 @@
 const supabase = require('../config/supabase');
 const { randomUUID } = require('node:crypto');
+const { filas } = require('../services/programa.service');
+
+function fechaLima(fecha) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(fecha);
+}
+
+const sumarDias = (fecha, dias) => new Date(Date.parse(`${fecha}T12:00:00-05:00`) + dias * 86400000).toISOString().slice(0, 10);
+
+const getReportePeriodo = async (req, res) => {
+  const periodo = req.query.periodo;
+  if (!['semana', 'mes'].includes(periodo)) return res.status(400).json({ mensaje: 'Elige un período semanal o mensual.' });
+  try {
+    const hoy = fechaLima(new Date());
+    let desde;
+    let hasta;
+    if (periodo === 'semana') {
+      const dia = new Date(`${hoy}T12:00:00-05:00`).getUTCDay();
+      desde = sumarDias(hoy, -(dia + 6) % 7);
+      hasta = sumarDias(desde, 7);
+    } else {
+      desde = `${hoy.slice(0, 7)}-01`;
+      const proximoMes = new Date(`${desde}T12:00:00-05:00`);
+      proximoMes.setUTCMonth(proximoMes.getUTCMonth() + 1);
+      hasta = proximoMes.toISOString().slice(0, 10);
+    }
+    const desdeIso = `${desde}T00:00:00-05:00`;
+    const hastaIso = `${hasta}T00:00:00-05:00`;
+    const [ventas, facturas, ordenes] = await Promise.all([
+      filas(() => supabase.from('ventas').select('id,total,created_at').gte('created_at', desdeIso).lt('created_at', hastaIso).order('created_at')),
+      filas(() => supabase.from('facturas').select('id,total,fecha_emision').gte('fecha_emision', desdeIso).lt('fecha_emision', hastaIso).order('fecha_emision')),
+      filas(() => supabase.from('v_ordenes_resumen').select('id,codigo,placa,vehiculo,cliente,estado,fecha_ingreso').gte('fecha_ingreso', desdeIso).lt('fecha_ingreso', hastaIso).in('estado', ['listo', 'entregado']).order('fecha_ingreso', { ascending: false }))
+    ]);
+    const totalVentas = ventas.reduce((s, v) => s + (Number(v.total) || 0), 0);
+    const totalTaller = facturas.reduce((s, f) => s + (Number(f.total) || 0), 0);
+    const porDia = new Map();
+    for (const d of [...ventas.map(v => ({ fecha: v.created_at, canal: 'mostrador', total: v.total })), ...facturas.map(f => ({ fecha: f.fecha_emision, canal: 'taller', total: f.total }))]) {
+      const dia = fechaLima(new Date(d.fecha));
+      const item = porDia.get(dia) || { fecha: dia, taller: 0, mostrador: 0 };
+      item[d.canal] += Number(d.total) || 0;
+      porDia.set(dia, item);
+    }
+    return res.json({
+      periodo, desde, hasta: sumarDias(hasta, -1),
+      ventas: { taller: Math.round(totalTaller * 100) / 100, mostrador: Math.round(totalVentas * 100) / 100, total: Math.round((totalTaller + totalVentas) * 100) / 100, transacciones: facturas.length + ventas.length },
+      vehiculos: ordenes,
+      totalVehiculos: new Set(ordenes.map(o => o.placa || o.id)).size,
+      porDia: Array.from(porDia.values()).sort((a,b) => a.fecha.localeCompare(b.fecha))
+    });
+  } catch (error) {
+    console.error('Error al generar reporte del dashboard:', error);
+    return res.status(500).json({ mensaje: 'No se pudo generar el reporte del período.' });
+  }
+};
 
 const getOrdenes = async (req, res) => {
   try {
@@ -492,7 +545,7 @@ const updateOrden = async (req, res) => {
 };
 
 module.exports = {
-  getOrdenes, getOrdenById, createOrden, updateEstado, getEstadisticas,
+  getOrdenes, getOrdenById, createOrden, updateEstado, getEstadisticas, getReportePeriodo,
   agregarServicio, eliminarServicio, agregarRepuesto, eliminarRepuesto,
   updateManoObra, eliminarOrden, updateOrden
 };

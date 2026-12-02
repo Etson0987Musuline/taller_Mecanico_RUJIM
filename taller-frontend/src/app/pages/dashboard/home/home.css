@@ -2,6 +2,16 @@
   padding: 0.25rem 0;
 }
 
+.dashboard-report { border-radius: 14px; overflow: hidden; }
+.report-metric { height: 100%; display: flex; flex-direction: column; gap: .2rem; padding: .9rem 1rem; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.report-metric span { color: #64748b; font-size: .82rem; }
+.report-metric strong { color: #0f172a; font-size: 1.4rem; }
+.report-metric small { color: #64748b; }
+.report-day { padding: .45rem 0; }
+.report-bar-track { height: 7px; margin: .25rem 0; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.report-bar { display: block; height: 100%; border-radius: inherit; background: #f59e0b; }
+.report-vehicle-list { max-height: 260px; overflow-y: auto; }
+
 /* Animación de giro para botón de refrescar */
 @keyframes spin {
   from { transform: rotate(0deg); }
