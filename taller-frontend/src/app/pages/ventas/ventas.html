@@ -113,8 +113,7 @@
               <div class="productos-grid">
                 <div *ngFor="let p of productosMostrados"
                      class="producto-card"
-                     [class.sin-stock]="p.stock <= 0"
-                     (click)="p.stock > 0 && agregarAlCarrito(p)">
+                     [class.sin-stock]="p.stock <= 0">
 
                   <!-- Imagen real o placeholder -->
                   <div class="producto-img">
@@ -142,12 +141,22 @@
                       </span>
                     </div>
                     <div class="producto-precio">S/ {{ p.precio_venta | number:'1.2-2' }}</div>
+                    <div class="d-flex gap-1 mt-2 producto-venta-controles">
+                      <input class="form-control form-control-sm" type="number" min="1" [max]="p.stock"
+                             [ngModel]="cantidadesProducto[p.id] || 1"
+                             (ngModelChange)="cantidadesProducto[p.id] = $event"
+                             [disabled]="p.stock <= 0" [attr.aria-label]="'Cantidad a vender de ' + p.nombre"
+                             (click)="$event.stopPropagation()">
+                      <button type="button" class="btn btn-warning btn-sm flex-grow-1"
+                              (click)="agregarAlCarrito(p, cantidadElegida(p))" [disabled]="p.stock <= 0">
+                        Agregar
+                      </button>
+                    </div>
+                    <button *ngIf="rol.isAdmin()" type="button" class="btn btn-sm btn-outline-secondary w-100 mt-1"
+                            (click)="abrirEditarDescripcion(p, $event)">
+                      <i class="bi bi-pencil-square me-1"></i>Editar descripción y compatibilidad
+                    </button>
                   </div>
-
-                  <button *ngIf="p.stock > 0" class="btn-agregar"
-                          (click)="$event.stopPropagation(); agregarAlCarrito(p)">
-                    <i class="bi bi-plus-lg"></i>
-                  </button>
                 </div>
               </div>
 
@@ -411,6 +420,31 @@
       </div>
     </div>
   </div>
+</div>
+
+<div class="modal-backdrop-custom" *ngIf="productoEnEdicion" (click)="cerrarEditarDescripcion()"></div>
+<div class="modal-custom" *ngIf="productoEnEdicion">
+  <section class="modal-dialog-custom" role="dialog" aria-modal="true" aria-labelledby="titulo-editar-producto-tienda">
+    <header class="modal-header">
+      <h5 id="titulo-editar-producto-tienda" class="modal-title fw-bold">Editar producto para la tienda</h5>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarEditarDescripcion()"></button>
+    </header>
+    <div class="modal-body">
+      <p class="mb-2"><strong>{{ productoEnEdicion.nombre }}</strong></p>
+      <label class="form-label small fw-semibold" for="descripcion-producto-tienda">Descripción y vehículos compatibles</label>
+      <textarea id="descripcion-producto-tienda" class="form-control" rows="5" maxlength="1000"
+                [(ngModel)]="descripcionProductoEditada"
+                placeholder="Ej.: Filtro de aire original; compatible con Toyota Yaris 2018–2024 y Corolla 2019–2023; Hyundai Elantra 2020–2024."></textarea>
+      <small class="text-muted">Incluye aquí las marcas y modelos compatibles. Podrás encontrarlos buscándolos en Ventas.</small>
+      <div *ngIf="errorDescripcion" class="alert alert-danger py-2 mt-3 mb-0">{{ errorDescripcion }}</div>
+    </div>
+    <footer class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="cerrarEditarDescripcion()" [disabled]="guardandoDescripcion">Cancelar</button>
+      <button type="button" class="btn btn-warning" (click)="guardarDescripcionProducto()" [disabled]="guardandoDescripcion">
+        {{ guardandoDescripcion ? 'Guardando...' : 'Guardar cambios' }}
+      </button>
+    </footer>
+  </section>
 </div>
 
 <!-- Modal detalle -->

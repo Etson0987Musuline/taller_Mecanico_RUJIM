@@ -116,6 +116,9 @@
   margin-top: 4px;
 }
 
+.producto-venta-controles input { width: 58px; min-width: 58px; text-align: center; padding-inline: .25rem; }
+.producto-venta-controles .btn { white-space: nowrap; }
+
 .stock-indicator {
   font-size: 0.68rem;
   font-weight: 600;

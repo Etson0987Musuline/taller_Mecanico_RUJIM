@@ -3,7 +3,7 @@ const multer  = require('multer');
 const upload  = require('../config/storage');
 const uploadExcel = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024 } });
 const {
-  getRepuestos, getStockBajo, createRepuesto, updateRepuesto,
+  getRepuestos, getStockBajo, createRepuesto, updateRepuesto, actualizarDescripcionRepuesto,
   eliminarRepuesto, eliminarGrupal, previewEliminar, importarExcel
 } = require('../controllers/repuestos.controller');
 const { verificarToken, soloAdmin, soloPersonal } = require('../middlewares/auth.middleware');
@@ -21,6 +21,7 @@ router.get('/tipo-cambio', verificarToken, async (req, res) => {
   }
 });
 router.get('/stock-bajo',        verificarToken, getStockBajo);
+router.patch('/:id/descripcion', verificarToken, soloAdmin, actualizarDescripcionRepuesto);
 router.put('/:id/ubicaciones', verificarToken, soloAdmin, guardarUbicaciones);
 router.post('/',                 verificarToken, soloAdmin, upload.single('imagen'), createRepuesto);
 router.put('/:id',               verificarToken, soloAdmin, upload.single('imagen'), updateRepuesto);

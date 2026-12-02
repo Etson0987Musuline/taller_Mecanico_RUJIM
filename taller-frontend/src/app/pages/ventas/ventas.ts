@@ -43,6 +43,11 @@ export class VentasComponent implements OnInit {
   procesando    = false;
   productoError = '';
   avisoBusquedaCodigo = '';
+  cantidadesProducto: Record<string, number> = {};
+  productoEnEdicion: any = null;
+  descripcionProductoEditada = '';
+  guardandoDescripcion = false;
+  errorDescripcion = '';
 
   // Código de barras
   codigoBarra = '';
@@ -92,6 +97,9 @@ export class VentasComponent implements OnInit {
     this.http.get<any[]>(this.urlRep).subscribe({
       next: (data) => {
         this.todosProductos = Array.isArray(data) ? data : [];
+        this.todosProductos.forEach(p => {
+          if (this.cantidadesProducto[p.id] == null) this.cantidadesProducto[p.id] = 1;
+        });
         this.categorias     = ['Todas', ...new Set(
           this.todosProductos.map(p => p.categoria?.trim()).filter(Boolean)
         )];
@@ -124,6 +132,50 @@ export class VentasComponent implements OnInit {
   filtrarPorCategoria(cat: string) {
     this.categoriaActiva = cat;
     this.buscar();
+  }
+
+  cantidadElegida(producto: any): number {
+    const cantidad = Number(this.cantidadesProducto[producto.id] || 1);
+    return Math.max(1, Math.min(Number(producto.stock) || 1, Math.floor(cantidad)));
+  }
+
+  abrirEditarDescripcion(producto: any, event?: Event) {
+    event?.stopPropagation();
+    this.productoEnEdicion = producto;
+    this.descripcionProductoEditada = producto.descripcion || '';
+    this.errorDescripcion = '';
+  }
+
+  cerrarEditarDescripcion() {
+    if (this.guardandoDescripcion) return;
+    this.productoEnEdicion = null;
+    this.errorDescripcion = '';
+  }
+
+  guardarDescripcionProducto() {
+    if (!this.productoEnEdicion || !this.rol.isAdmin()) return;
+    const descripcion = this.descripcionProductoEditada.trim();
+    if (descripcion.length > 1000) {
+      this.errorDescripcion = 'Usa hasta 1000 caracteres e incluye los modelos compatibles (por ejemplo: Yaris, Corolla o Elantra).';
+      return;
+    }
+    this.guardandoDescripcion = true;
+    this.errorDescripcion = '';
+    this.http.patch<any>(`${this.urlRep}/${this.productoEnEdicion.id}/descripcion`, { descripcion }).subscribe({
+      next: actualizado => {
+        this.productoEnEdicion.descripcion = actualizado.descripcion || '';
+        this.descripcionProductoEditada = actualizado.descripcion || '';
+        this.guardandoDescripcion = false;
+        this.productoEnEdicion = null;
+        this.buscar();
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        this.guardandoDescripcion = false;
+        this.errorDescripcion = err.error?.mensaje || 'No se pudo guardar la descripción.';
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   limpiarBusqueda() {
@@ -173,7 +225,7 @@ export class VentasComponent implements OnInit {
   }
 
   // ── Carrito ──
-  agregarAlCarrito(producto: any) {
+  agregarAlCarrito(producto: any, cantidad = 1) {
     if (producto.stock <= 0) {
       this.productoError = `Sin stock: ${producto.nombre}`; return;
     }
@@ -185,6 +237,8 @@ export class VentasComponent implements OnInit {
       descuento: 0, mostrarDescuento: false,
       _ubicaciones: producto.ubicaciones_stock || [], ubicacion_salida: null,
     });
+    const item = this.carrito[this.carrito.length - 1];
+    item.cantidad = Math.max(1, Math.min(Number(producto.stock) || 1, Math.floor(Number(cantidad) || 1)));
     this.productoError = '';
     this.cdr.detectChanges();
   }

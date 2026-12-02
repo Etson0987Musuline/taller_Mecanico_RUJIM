@@ -35,6 +35,22 @@ const getStockBajo = async (req, res) => {
   }
 };
 
+const actualizarDescripcionRepuesto = async (req, res) => {
+  const descripcion = typeof req.body?.descripcion === 'string' ? req.body.descripcion.trim() : '';
+  if (descripcion.length > 1000) return res.status(400).json({ mensaje: 'La descripción no puede superar 1000 caracteres.' });
+  try {
+    const { data, error } = await supabase.from('repuestos')
+      .update({ descripcion: descripcion || null, updated_at: new Date().toISOString() })
+      .eq('id', req.params.id).select('id,descripcion').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ mensaje: 'El repuesto ya no existe.' });
+    return res.json(data);
+  } catch (err) {
+    console.error('Error al actualizar descripción del repuesto:', err);
+    return res.status(500).json({ mensaje: 'No se pudo actualizar la descripción del repuesto.' });
+  }
+};
+
 const createRepuesto = async (req, res) => {
   const { codigo, nombre, descripcion, categoria, stock, stock_minimo,
           precio_compra, precio_venta, proveedor, unidad_medida, precio_mayor,
@@ -413,6 +429,6 @@ function eliminarImagenDisco(imagenUrl) {
 }
 
 module.exports = {
-  getRepuestos, getStockBajo, createRepuesto, updateRepuesto,
+  getRepuestos, getStockBajo, createRepuesto, updateRepuesto, actualizarDescripcionRepuesto,
   eliminarRepuesto, eliminarGrupal, previewEliminar, importarExcel
 };
