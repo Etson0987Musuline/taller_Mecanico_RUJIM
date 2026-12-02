@@ -220,7 +220,7 @@
           <th>Nombre</th>
           <th>Categoría</th>
           <th>Marca</th>
-          <th>Stock</th>
+          <th>Existencias</th>
           <th>P. Venta</th>
           <th>P. Compra</th>
 
@@ -302,7 +302,7 @@
             <span *ngIf="stockBajo(r)"
                   class="badge bg-danger small">
 
-              Stock bajo
+              Existencias bajas
             </span>
 
           </td>
@@ -460,7 +460,7 @@
         <span *ngIf="stockBajo(r)"
               class="stock-badge">
 
-          Stock bajo
+          Existencias bajas
         </span>
 
       </div>
@@ -607,16 +607,16 @@
           <input class="form-control" [(ngModel)]="repuestoForm.unidad_medida" placeholder="UND, PAR, KIT...">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Stock</label>
+          <label class="form-label small fw-semibold">Existencias</label>
           <input class="form-control" type="number" min="0" step="1" [(ngModel)]="repuestoForm.stock" [readonly]="modoEdicion">
           <small class="text-muted">{{ modoEdicion ? 'Ajusta cantidades desde Ubicaciones.' : 'Las unidades ingresan como Sin ubicar.' }}</small>
           <button *ngIf="esAdmin && modoEdicion" type="button" class="btn btn-sm btn-outline-primary mt-2 w-100"
                   (click)="abrirUbicaciones(repuestoForm)">
-            <i class="bi bi-geo-alt me-1"></i>Editar ubicación y stock
+            <i class="bi bi-geo-alt me-1"></i>Editar ubicación y existencias
           </button>
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Stock mínimo</label>
+          <label class="form-label small fw-semibold">Existencias mínimas</label>
           <input class="form-control" type="number" [(ngModel)]="repuestoForm.stock_minimo">
         </div>
         <div class="col-4">
@@ -764,7 +764,7 @@
         <div class="col-12 col-md-2 d-flex align-items-center"><button class="btn btn-sm btn-outline-danger" (click)="ubicacionesForm.splice(i,1)" [disabled]="guardandoUbicaciones">Quitar fila</button></div>
       </div>
       <button class="btn btn-outline-primary btn-sm" (click)="agregarUbicacion()" [disabled]="guardandoUbicaciones || ubicacionesForm.length>=100">Añadir ubicación</button>
-      <p class="mt-3 mb-1"><strong>Stock actual: {{ ubicacionProducto.stock }} · Total después de guardar: {{ totalUbicaciones }}</strong></p>
+      <p class="mt-3 mb-1"><strong>Existencias actuales: {{ ubicacionProducto.stock }} · Total después de guardar: {{ totalUbicaciones }}</strong></p>
       <p *ngIf="totalUbicaciones !== ubicacionProducto.stock" class="text-warning-emphasis small">Cambiarás las existencias totales del producto. Comprueba el conteo físico antes de guardar.</p>
       <p *ngIf="errorUbicaciones" class="text-danger" role="alert">{{ errorUbicaciones }}</p>
     </div>

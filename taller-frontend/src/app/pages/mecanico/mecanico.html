@@ -415,7 +415,7 @@
           <div *ngFor="let r of repuestosFiltradosRapido" class="sugerencia-item" (click)="seleccionarRepuestoRapido(r)">
             <div class="fw-bold small">{{ r.nombre }}</div>
             <div class="d-flex justify-content-between" style="font-size:0.75rem">
-              <span class="text-muted">Stock disponible: <strong>{{ r.stock }}</strong></span>
+              <span class="text-muted">Existencias disponibles: <strong>{{ r.stock }}</strong></span>
               <span class="text-success fw-bold">S/ {{ r.precio_venta | number:'1.2-2' }}</span>
             </div>
           </div>
@@ -425,7 +425,7 @@
       <app-ubicacion-salida *ngIf="repuestoSeleccionadoRapido" [formulario]="repuestoRapido"></app-ubicacion-salida>
       <div *ngIf="repuestoSeleccionadoRapido" class="alert alert-success py-2 mb-3 small">
         <i class="bi bi-check-circle me-1"></i>Seleccionado: <strong>{{ repuestoSeleccionadoRapido.nombre }}</strong>
-        (Stock: {{ repuestoSeleccionadoRapido.stock }})
+        (Existencias: {{ repuestoSeleccionadoRapido.stock }})
       </div>
 
       <div class="row g-2 mb-3">

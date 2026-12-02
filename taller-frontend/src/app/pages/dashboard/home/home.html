@@ -134,7 +134,7 @@
       <div class="action-icon"><i class="bi bi-box-seam-fill"></i></div>
       <div class="action-text">
         <span class="action-title">Inventario</span>
-        <span class="action-desc">Gestión de repuestos y stock</span>
+        <span class="action-desc">Gestión de repuestos y existencias</span>
       </div>
     </a>
     <a routerLink="/dashboard/facturas" class="quick-action-btn action-factura">
@@ -229,7 +229,7 @@
               <i class="bi bi-exclamation-circle me-1"></i>{{ stats.inventario?.sinStock }} agotados
             </span>
             <span class="text-success" *ngIf="(stats.inventario?.sinStock || 0) === 0">
-              <i class="bi bi-check-circle me-1"></i>Stock óptimo
+              <i class="bi bi-check-circle me-1"></i>Existencias suficientes
             </span>
           </div>
         </div>
@@ -275,7 +275,7 @@
               </span>
               <div>
                 <h6 class="fw-bold mb-0 text-dark">Catálogo y Cotizador Rápido de Precios de Productos</h6>
-                <small class="text-muted">Consulta inmediata de precios de venta, costos, mayoreo y stock para cotizaciones</small>
+                <small class="text-muted">Consulta inmediata de precios de venta, costos, mayoreo y existencias para cotizaciones</small>
               </div>
             </div>
           </div>
@@ -320,9 +320,9 @@
           <!-- Filtro de Disponibilidad / Stock -->
           <div class="col-6 col-md-2">
             <select class="form-select form-select-sm" [(ngModel)]="filtroStock" (change)="filtrarProductos()">
-              <option value="todos">Todo el stock</option>
-              <option value="con-stock">Con stock disponible</option>
-              <option value="critico">Stock crítico (<= mín)</option>
+              <option value="todos">Todos los repuestos</option>
+              <option value="con-stock">Con existencias disponibles</option>
+              <option value="critico">Existencias bajo el mínimo</option>
               <option value="sin-stock">Agotados (0)</option>
             </select>
           </div>
@@ -333,7 +333,7 @@
               <select class="form-select form-select-sm" [(ngModel)]="ordenProductos" (change)="filtrarProductos()">
                 <option value="mayor-precio">Mayor precio de venta</option>
                 <option value="menor-precio">Menor precio de venta</option>
-                <option value="mayor-stock">Mayor stock disponible</option>
+                <option value="mayor-stock">Más existencias disponibles</option>
                 <option value="nombre">Nombre A - Z</option>
               </select>
               <button class="btn btn-sm btn-light border text-muted" (click)="limpiarBusqueda()" title="Restablecer filtros">
@@ -350,7 +350,7 @@
           <thead class="table-light text-secondary">
             <tr>
               <th style="min-width: 240px;">Producto / Repuesto</th>
-              <th style="min-width: 110px;">Stock</th>
+              <th style="min-width: 110px;">Existencias</th>
               <th style="min-width: 120px;" class="text-end">Costo Compra</th>
               <th style="min-width: 130px;" class="text-end bg-warning-subtle text-dark">Precio Venta (PVP)</th>
               <th style="min-width: 120px;" class="text-end">Precio Mayorista</th>
@@ -786,7 +786,7 @@
         <div class="card border-0 shadow-sm h-100">
           <div class="card-header bg-white border-0 pt-3 pb-2 d-flex justify-content-between align-items-center">
             <h6 class="fw-bold mb-0 text-danger">
-              <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>Repuestos con Stock Crítico ({{ stats.stockBajo }})
+              <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>Repuestos con existencias bajas ({{ stats.stockBajo }})
             </h6>
             <a routerLink="/dashboard/repuestos" class="btn btn-sm btn-outline-danger">Inventario</a>
           </div>
@@ -805,7 +805,7 @@
             </ul>
             <div *ngIf="repuestosCriticos.length === 0" class="text-center py-4 text-muted small">
               <i class="bi bi-shield-check text-success display-6 d-block mb-2"></i>
-              Todos los repuestos tienen stock suficiente
+              Todos los repuestos tienen existencias suficientes
             </div>
           </div>
         </div>
@@ -837,7 +837,7 @@
               <div class="col-6"><strong>Código:</strong> {{ productoSeleccionadoModal.codigo || '—' }}</div>
               <div class="col-6"><strong>Categoría:</strong> {{ productoSeleccionadoModal.categoria || '—' }}</div>
               <div class="col-6"><strong>Marca:</strong> {{ productoSeleccionadoModal.marca || '—' }}</div>
-              <div class="col-6"><strong>Stock disponible:</strong> <span class="badge bg-dark">{{ productoSeleccionadoModal.stock }}</span></div>
+              <div class="col-6"><strong>Existencias disponibles:</strong> <span class="badge bg-dark">{{ productoSeleccionadoModal.stock }}</span></div>
             </div>
           </div>
 

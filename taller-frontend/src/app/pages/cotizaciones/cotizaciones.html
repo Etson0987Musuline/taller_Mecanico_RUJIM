@@ -36,7 +36,7 @@
           <div class="col-md-4">
             <label [for]="'concepto-'+n" class="form-label">Concepto</label>
             <input *ngIf="i.tipo === 'mano_obra'" [id]="'concepto-'+n" class="form-control" [name]="'descripcion'+n" [(ngModel)]="i.descripcion" required maxlength="150" placeholder="Ej. Cambio de aceite">
-            <select *ngIf="i.tipo === 'repuesto'" [id]="'concepto-'+n" class="form-select" [name]="'repuesto'+n" [(ngModel)]="i.repuesto_id" (ngModelChange)="seleccionarRepuesto(i)" required><option [ngValue]="null">Selecciona un repuesto</option><option *ngFor="let r of repuestos" [ngValue]="r.id">{{ r.nombre }} · stock {{ r.stock }}</option></select>
+            <select *ngIf="i.tipo === 'repuesto'" [id]="'concepto-'+n" class="form-select" [name]="'repuesto'+n" [(ngModel)]="i.repuesto_id" (ngModelChange)="seleccionarRepuesto(i)" required><option [ngValue]="null">Selecciona un repuesto</option><option *ngFor="let r of repuestos" [ngValue]="r.id">{{ r.nombre }} · existencias: {{ r.stock }}</option></select>
           </div>
           <div class="col-5 col-md-2"><label [for]="'cantidad-'+n" class="form-label">Cantidad</label><input [id]="'cantidad-'+n" class="form-control" type="number" min="1" max="10000" step="1" required [name]="'cantidad'+n" [(ngModel)]="i.cantidad"></div>
           <div class="col-5 col-md-3"><label [for]="'precio-'+n" class="form-label">Precio unitario S/ (sin IGV)</label><input [id]="'precio-'+n" class="form-control" type="number" min="0" max="1000000" step="0.01" required [name]="'precio'+n" [(ngModel)]="i.precio_unitario"></div>
@@ -45,7 +45,7 @@
       </div>
       <button type="button" class="btn btn-outline-secondary mt-2" (click)="agregar()" [disabled]="items.length >= 100">+ Agregar concepto</button>
       <div class="text-end mt-3"><div>Subtotal: S/ {{ subtotal | number:'1.2-2' }}</div><div>IGV (18%): S/ {{ igv | number:'1.2-2' }}</div><strong class="fs-5">Total: S/ {{ total | number:'1.2-2' }}</strong></div>
-      <p class="small text-muted mt-3">Vigencia: 7 días. Crear la cotización no reserva ni descuenta stock. Para cambiar un presupuesto pendiente, anúlalo y emite uno nuevo.</p>
+      <p class="small text-muted mt-3">Vigencia: 7 días. Crear la cotización no reserva ni descuenta existencias. Para cambiar un presupuesto pendiente, anúlalo y emite uno nuevo.</p>
       <button class="btn btn-warning" type="submit" [disabled]="form.invalid || total <= 0 || guardando || cargando">{{ guardando ? 'Guardando…' : 'Crear cotización' }}</button>
     </fieldset>
   </form>

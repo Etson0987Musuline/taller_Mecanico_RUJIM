@@ -15,7 +15,7 @@
   <!-- Buscador -->
   <div class="input-group mb-4" style="max-width:400px">
     <span class="input-group-text"><i class="bi bi-search"></i></span>
-    <input class="form-control" placeholder="Buscar por nombre, email o rol..."
+    <input class="form-control" placeholder="Buscar por nombre, correo electrónico o rol..."
            [(ngModel)]="busqueda" (input)="filtrar()">
   </div>
 
@@ -109,7 +109,7 @@
         </div>
 
         <div class="col-12">
-          <label class="form-label small fw-semibold">Email *</label>
+          <label class="form-label small fw-semibold">Correo electrónico *</label>
           <input class="form-control" type="email" [(ngModel)]="usuarioForm.email"
                  placeholder="Ej: juan@taller.com">
         </div>

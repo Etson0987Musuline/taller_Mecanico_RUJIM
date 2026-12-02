@@ -72,7 +72,7 @@ export class UsuariosComponent implements OnInit {
 
   guardar() {
     if (!this.usuarioForm.nombre || !this.usuarioForm.email || !this.usuarioForm.rol) {
-      alert('Nombre, email y rol son obligatorios');
+      alert('El nombre, el correo electrónico y el rol son obligatorios.');
       return;
     }
     if (!this.modoEdicion && !this.usuarioForm.password) {

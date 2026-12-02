@@ -224,7 +224,7 @@ export class VentasComponent implements OnInit {
   // ── Carrito ──
   agregarAlCarrito(producto: any, cantidad = 1) {
     if (producto.stock <= 0) {
-      this.productoError = `Sin stock: ${producto.nombre}`; return;
+      this.productoError = `Sin existencias: ${producto.nombre}`; return;
     }
     this.carrito.push({
       repuesto_id: producto.id, nombre: producto.nombre,

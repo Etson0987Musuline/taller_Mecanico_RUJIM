@@ -388,7 +388,7 @@ export class OrdenesComponent implements OnInit {
           }
           this.ordenesService.agregarRepuesto(ordenId, repuestos[i]).subscribe({
             next: () => agregarRepuestos(i + 1),
-            error: err => { this.guardando=false; this.mostrarModalNueva=false; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa ubicación y stock desde la orden.')); this.cargar(); this.verOrden({ id: ordenId }); this.cdr.detectChanges(); }
+            error: err => { this.guardando=false; this.mostrarModalNueva=false; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa la ubicación y las existencias desde la orden.')); this.cargar(); this.verOrden({ id: ordenId }); this.cdr.detectChanges(); }
           });
         };
 

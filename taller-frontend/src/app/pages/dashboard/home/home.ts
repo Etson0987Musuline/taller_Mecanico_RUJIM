@@ -200,7 +200,7 @@ export class HomeComponent implements OnInit {
       </style></head><body><h1>Taller Mecánico RUJIM</h1><div class="muted">Reporte ${tituloPeriodo} · ${escaparHtml(r.desde)} al ${escaparHtml(r.hasta)}</div>
       <div class="cards"><div class="card">Ventas totales<strong>${dinero(r.ventas.total)}</strong></div><div class="card">Taller<strong>${dinero(r.ventas.taller)}</strong></div><div class="card">Mostrador<strong>${dinero(r.ventas.mostrador)}</strong></div><div class="card">Vehículos atendidos<strong>${Number(r.totalVehiculos || 0)}</strong></div></div>
       <h2>Ventas por día</h2><table><thead><tr><th>Fecha</th><th>Taller</th><th>Mostrador</th><th>Total</th></tr></thead><tbody>${filasVentas || '<tr><td colspan="4">Sin ventas en el período</td></tr>'}</tbody></table>
-      <h2>Vehículos con mantenimiento completado</h2><table><thead><tr><th>Placa</th><th>Vehículo</th><th>Orden</th><th>Estado</th><th>Fecha de ingreso</th></tr></thead><tbody>${filasVehiculos || '<tr><td colspan="5">Sin mantenimientos completados en el período</td></tr>'}</tbody></table><footer>Generado desde el dashboard RUJIM.</footer></body></html>`;
+      <h2>Vehículos con mantenimiento completado</h2><table><thead><tr><th>Placa</th><th>Vehículo</th><th>Orden</th><th>Estado</th><th>Fecha de ingreso</th></tr></thead><tbody>${filasVehiculos || '<tr><td colspan="5">Sin mantenimientos completados en el período</td></tr>'}</tbody></table><footer>Generado desde el panel de control RUJIM.</footer></body></html>`;
     const iframe = document.createElement('iframe');
     iframe.setAttribute('aria-hidden', 'true');
     iframe.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-10000px;top:0';

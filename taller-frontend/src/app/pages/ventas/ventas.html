@@ -126,7 +126,7 @@
                          [alt]="p.nombre"
                          style="width:100%;height:100%;object-fit:cover">
                     <i *ngIf="!p.imagen" class="bi bi-box-seam-fill"></i>
-                    <span *ngIf="p.stock <= 0" class="sin-stock-badge">Sin stock</span>
+                    <span *ngIf="p.stock <= 0" class="sin-stock-badge">Sin existencias</span>
                     <button *ngIf="rol.isAdmin()" type="button" class="btn-editar-producto"
                             (click)="abrirEdicionCompleta(p, $event)" aria-label="Editar ficha completa del repuesto">
                       <i class="bi bi-pencil-square me-1"></i>Editar todo
@@ -227,7 +227,7 @@
                       <div class="text-muted" style="font-size:0.72rem">
                         S/ {{ item.precio_unitario | number:'1.2-2' }} c/u
                         <span *ngIf="stockCritico(item)" class="text-warning ms-1">
-                          <i class="bi bi-exclamation-triangle-fill"></i> Poco stock
+                          <i class="bi bi-exclamation-triangle-fill"></i> Pocas existencias
                         </span>
                       </div>
 

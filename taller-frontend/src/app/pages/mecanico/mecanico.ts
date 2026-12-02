@@ -498,7 +498,7 @@ export class MecanicoComponent implements OnInit {
           }
           this.ordenesService.agregarRepuesto(ordenId, repuestos[i]).subscribe({
             next: () => agregarRepuestos(i + 1),
-            error: err => { this.guardandoOrden=false; this.ordenCreada={ ...res, codigo:res.codigo }; this.paso=4; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa ubicación y stock desde la orden.')); this.cdr.detectChanges(); }
+            error: err => { this.guardandoOrden=false; this.ordenCreada={ ...res, codigo:res.codigo }; this.paso=4; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa la ubicación y las existencias desde la orden.')); this.cdr.detectChanges(); }
           });
         };
 
