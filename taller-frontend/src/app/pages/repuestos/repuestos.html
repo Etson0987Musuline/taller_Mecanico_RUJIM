@@ -610,6 +610,10 @@
           <label class="form-label small fw-semibold">Stock</label>
           <input class="form-control" type="number" min="0" step="1" [(ngModel)]="repuestoForm.stock" [readonly]="modoEdicion">
           <small class="text-muted">{{ modoEdicion ? 'Ajusta cantidades desde Ubicaciones.' : 'Las unidades ingresan como Sin ubicar.' }}</small>
+          <button *ngIf="esAdmin && modoEdicion" type="button" class="btn btn-sm btn-outline-primary mt-2 w-100"
+                  (click)="abrirUbicaciones(repuestoForm)">
+            <i class="bi bi-geo-alt me-1"></i>Editar ubicación y stock
+          </button>
         </div>
         <div class="col-4">
           <label class="form-label small fw-semibold">Stock mínimo</label>

@@ -1,5 +1,6 @@
 import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { Component, OnInit, ChangeDetectorRef, ElementRef, ViewChild, HostListener } from '@angular/core';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { VentasService } from '../../core/services/ventas.service';
@@ -44,10 +45,6 @@ export class VentasComponent implements OnInit {
   productoError = '';
   avisoBusquedaCodigo = '';
   cantidadesProducto: Record<string, number> = {};
-  productoEnEdicion: any = null;
-  descripcionProductoEditada = '';
-  guardandoDescripcion = false;
-  errorDescripcion = '';
 
   // Código de barras
   codigoBarra = '';
@@ -70,7 +67,8 @@ export class VentasComponent implements OnInit {
     private ventasService: VentasService,
     private http: HttpClient,
     public cdr: ChangeDetectorRef,
-    public rol: RolService
+    public rol: RolService,
+    private router: Router
   ) {}
 
   ngOnInit() { this.cargarProductos(); }
@@ -139,43 +137,10 @@ export class VentasComponent implements OnInit {
     return Math.max(1, Math.min(Number(producto.stock) || 1, Math.floor(cantidad)));
   }
 
-  abrirEditarDescripcion(producto: any, event?: Event) {
+  abrirEdicionCompleta(producto: any, event?: Event) {
     event?.stopPropagation();
-    this.productoEnEdicion = producto;
-    this.descripcionProductoEditada = producto.descripcion || '';
-    this.errorDescripcion = '';
-  }
-
-  cerrarEditarDescripcion() {
-    if (this.guardandoDescripcion) return;
-    this.productoEnEdicion = null;
-    this.errorDescripcion = '';
-  }
-
-  guardarDescripcionProducto() {
-    if (!this.productoEnEdicion || !this.rol.isAdmin()) return;
-    const descripcion = this.descripcionProductoEditada.trim();
-    if (descripcion.length > 1000) {
-      this.errorDescripcion = 'Usa hasta 1000 caracteres e incluye los modelos compatibles (por ejemplo: Yaris, Corolla o Elantra).';
-      return;
-    }
-    this.guardandoDescripcion = true;
-    this.errorDescripcion = '';
-    this.http.patch<any>(`${this.urlRep}/${this.productoEnEdicion.id}/descripcion`, { descripcion }).subscribe({
-      next: actualizado => {
-        this.productoEnEdicion.descripcion = actualizado.descripcion || '';
-        this.descripcionProductoEditada = actualizado.descripcion || '';
-        this.guardandoDescripcion = false;
-        this.productoEnEdicion = null;
-        this.buscar();
-        this.cdr.detectChanges();
-      },
-      error: err => {
-        this.guardandoDescripcion = false;
-        this.errorDescripcion = err.error?.mensaje || 'No se pudo guardar la descripción.';
-        this.cdr.detectChanges();
-      }
-    });
+    if (!this.rol.isAdmin()) return;
+    this.router.navigate(['/dashboard/repuestos'], { queryParams: { editar: producto.id } });
   }
 
   limpiarBusqueda() {

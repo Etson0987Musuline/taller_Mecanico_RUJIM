@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, exhaustMap, of, timer, Subscription } from 'rxjs';
 import { RolService } from '../../core/services/rol.service';
 import { environment } from '../../../environments/environment';
@@ -111,12 +112,15 @@ export class RepuestosComponent implements OnInit {
   categorias: string[] = [];
   private url = `${environment.apiUrl}/repuestos`;
   urlBase     = environment.apiUrl.replace('/api', '');
+  private productoEdicionPendiente: number | null = null;
 
   constructor(
     private http: HttpClient,
     public cdr: ChangeDetectorRef,
     public rol: RolService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    private route: ActivatedRoute,
+    private router: Router
   ) {
     this.esAdmin = this.rol.isAdmin();
     timer(0, 15 * 60 * 1000).pipe(
@@ -139,7 +143,23 @@ export class RepuestosComponent implements OnInit {
     return !moneda || moneda === 'PEN' ? 'S/' : moneda;
   }
 
-  ngOnInit() { this.cargar(); }
+  ngOnInit() {
+    this.route.queryParamMap.subscribe(params => {
+      const id = Number(params.get('editar'));
+      this.productoEdicionPendiente = Number.isSafeInteger(id) && id > 0 ? id : null;
+      this.abrirEdicionPendiente();
+    });
+    this.cargar();
+  }
+
+  private abrirEdicionPendiente() {
+    if (!this.productoEdicionPendiente || this.cargando || !this.repuestos.length) return;
+    const producto = this.repuestos.find(r => Number(r.id) === this.productoEdicionPendiente);
+    if (!producto) return;
+    this.productoEdicionPendiente = null;
+    this.router.navigate([], { relativeTo: this.route, queryParams: { editar: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.editar(producto);
+  }
 
   cargar() {
     Promise.resolve().then(() => {
@@ -153,6 +173,7 @@ export class RepuestosComponent implements OnInit {
             this.filtrados  = data.filter(r => coincideRepuesto(r, this.busqueda));
             this.cargando   = false;
             this.categorias = [...new Set(data.map((r: any) => r.categoria).filter(Boolean))];
+            this.abrirEdicionPendiente();
             Promise.resolve().then(() => this.cdr.detectChanges());
           });
         },

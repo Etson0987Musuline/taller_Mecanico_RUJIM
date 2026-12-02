@@ -124,8 +124,8 @@
                     <i *ngIf="!p.imagen" class="bi bi-box-seam-fill"></i>
                     <span *ngIf="p.stock <= 0" class="sin-stock-badge">Sin stock</span>
                     <button *ngIf="rol.isAdmin()" type="button" class="btn-editar-producto"
-                            (click)="abrirEditarDescripcion(p, $event)" aria-label="Editar repuesto">
-                      <i class="bi bi-pencil-square me-1"></i>Editar
+                            (click)="abrirEdicionCompleta(p, $event)" aria-label="Editar ficha completa del repuesto">
+                      <i class="bi bi-pencil-square me-1"></i>Editar todo
                     </button>
                   </div>
 
@@ -422,30 +422,6 @@
   </div>
 </div>
 
-<div class="modal-backdrop-custom" *ngIf="productoEnEdicion" (click)="cerrarEditarDescripcion()"></div>
-<div class="modal-custom" *ngIf="productoEnEdicion">
-  <section class="modal-dialog-custom" role="dialog" aria-modal="true" aria-labelledby="titulo-editar-producto-tienda">
-    <header class="modal-header">
-      <h5 id="titulo-editar-producto-tienda" class="modal-title fw-bold">Editar producto para la tienda</h5>
-      <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarEditarDescripcion()"></button>
-    </header>
-    <div class="modal-body">
-      <p class="mb-2"><strong>{{ productoEnEdicion.nombre }}</strong></p>
-      <label class="form-label small fw-semibold" for="descripcion-producto-tienda">Descripción y vehículos compatibles</label>
-      <textarea id="descripcion-producto-tienda" class="form-control" rows="5" maxlength="1000"
-                [(ngModel)]="descripcionProductoEditada"
-                placeholder="Ej.: Filtro de aire original; compatible con Toyota Yaris 2018–2024 y Corolla 2019–2023; Hyundai Elantra 2020–2024."></textarea>
-      <small class="text-muted">Incluye aquí las marcas y modelos compatibles. Podrás encontrarlos buscándolos en Ventas.</small>
-      <div *ngIf="errorDescripcion" class="alert alert-danger py-2 mt-3 mb-0">{{ errorDescripcion }}</div>
-    </div>
-    <footer class="modal-footer">
-      <button type="button" class="btn btn-outline-secondary" (click)="cerrarEditarDescripcion()" [disabled]="guardandoDescripcion">Cancelar</button>
-      <button type="button" class="btn btn-warning" (click)="guardarDescripcionProducto()" [disabled]="guardandoDescripcion">
-        {{ guardandoDescripcion ? 'Guardando...' : 'Guardar cambios' }}
-      </button>
-    </footer>
-  </section>
-</div>
 
 <!-- Modal detalle -->
 <div class="modal-backdrop-custom" *ngIf="mostrarDetalle"
