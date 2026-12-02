@@ -48,8 +48,8 @@
 }
 
 .producto-card.sin-stock {
-  opacity: 0.5;
-  cursor: not-allowed;
+  cursor: default;
+  border-style: dashed;
 }
 
 .producto-img {
@@ -74,6 +74,23 @@
   border-radius: 4px;
   font-weight: 600;
 }
+
+.btn-editar-producto {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  z-index: 2;
+  border: 1px solid var(--ui-border, #dce3eb);
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #172435);
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 1px 5px #0002;
+}
+.btn-editar-producto:hover { border-color: var(--ui-accent, #d97706); color: var(--ui-accent, #a34c06); }
 
 .producto-info {
   padding: 8px;
