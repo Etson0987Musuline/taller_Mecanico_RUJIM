@@ -96,6 +96,17 @@
   margin-bottom: 3px;
 }
 
+.producto-descripcion {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.1em;
+  color: #64748b;
+  font-size: .68rem;
+  line-height: 1.05rem;
+}
+
 .producto-precio {
   font-size: 0.95rem;
   font-weight: 800;

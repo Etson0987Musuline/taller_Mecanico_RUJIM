@@ -31,6 +31,8 @@ export class VentasComponent implements OnInit {
   categoriaActiva    = 'Todas';
   categorias:        string[] = [];
   yaBusco            = false;
+  cargandoProductos  = false;
+  errorCatalogo      = '';
 
   // Carrito
   carrito:      any[] = [];
@@ -84,12 +86,23 @@ export class VentasComponent implements OnInit {
 
   // ── Catálogo ──
   cargarProductos() {
+    this.cargandoProductos = true;
+    this.errorCatalogo = '';
     this.http.get<any[]>(this.urlRep).subscribe({
       next: (data) => {
-        this.todosProductos = data;
+        this.todosProductos = Array.isArray(data) ? data : [];
         this.categorias     = ['Todas', ...new Set(
-          data.map(p => p.categoria).filter(Boolean)
+          this.todosProductos.map(p => p.categoria?.trim()).filter(Boolean)
         )];
+        this.cargandoProductos = false;
+        if (this.busqueda || this.categoriaActiva !== 'Todas') this.buscar();
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.todosProductos = [];
+        this.productosMostrados = [];
+        this.cargandoProductos = false;
+        this.errorCatalogo = err.error?.mensaje || 'No se pudo cargar el catálogo. Verifica tu conexión e inténtalo nuevamente.';
         this.cdr.detectChanges();
       }
     });
@@ -100,7 +113,7 @@ export class VentasComponent implements OnInit {
     this.yaBusco  = true;
     let resultado = this.todosProductos;
     if (this.categoriaActiva !== 'Todas')
-      resultado = resultado.filter(p => p.categoria === this.categoriaActiva);
+      resultado = resultado.filter(p => p.categoria?.trim() === this.categoriaActiva);
     if (q)
       resultado = resultado.filter(p => coincideRepuesto(p, q));
     this.productosMostrados = resultado.slice(0, 20);
