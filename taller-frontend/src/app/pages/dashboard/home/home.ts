@@ -30,7 +30,9 @@ export class HomeComponent implements OnInit {
   repuestosCriticos: any[] = [];
   placaBusqueda = '';
   fechaActual = new Date();
-  periodoReporte: 'semana' | 'mes' = 'semana';
+  periodoReporte: 'semana' | 'mes' | 'dia' | 'rango' = 'semana';
+  fechaReporteDesde = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
+  fechaReporteHasta = this.fechaReporteDesde;
   reportePeriodo: any = null;
   cargandoReporte = false;
   errorReporte = '';
@@ -113,7 +115,13 @@ export class HomeComponent implements OnInit {
   cargarReportePeriodo() {
     this.cargandoReporte = true;
     this.errorReporte = '';
-    this.http.get<any>(`${environment.apiUrl}/ordenes/reporte-periodo`, { params: { periodo: this.periodoReporte } }).subscribe({
+    const params: Record<string, string> = { periodo: this.periodoReporte };
+    if (this.periodoReporte === 'dia') params['fecha'] = this.fechaReporteDesde;
+    if (this.periodoReporte === 'rango') {
+      params['desde'] = this.fechaReporteDesde;
+      params['hasta'] = this.fechaReporteHasta;
+    }
+    this.http.get<any>(`${environment.apiUrl}/ordenes/reporte-periodo`, { params }).subscribe({
       next: data => {
         this.reportePeriodo = data;
         this.cargandoReporte = false;
@@ -127,10 +135,35 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  seleccionarPeriodoReporte(periodo: 'semana' | 'mes') {
-    if (this.periodoReporte === periodo && this.reportePeriodo) return;
+  seleccionarPeriodoReporte(periodo: 'semana' | 'mes' | 'dia' | 'rango') {
+    if (this.periodoReporte === periodo && (periodo === 'semana' || periodo === 'mes') && this.reportePeriodo) return;
     this.periodoReporte = periodo;
+    this.errorReporte = '';
+    if (periodo === 'dia') this.fechaReporteHasta = this.fechaReporteDesde;
+    if (periodo === 'semana' || periodo === 'mes') this.cargarReportePeriodo();
+    else this.reportePeriodo = null;
+  }
+
+  aplicarFechasReporte() {
+    if (!this.fechaReporteDesde || (this.periodoReporte === 'rango' && !this.fechaReporteHasta)) {
+      this.errorReporte = 'Selecciona las fechas que deseas consultar.';
+      return;
+    }
+    if (this.periodoReporte === 'rango' && this.fechaReporteDesde > this.fechaReporteHasta) {
+      this.errorReporte = 'La fecha inicial no puede ser posterior a la fecha final.';
+      return;
+    }
+    this.errorReporte = '';
     this.cargarReportePeriodo();
+  }
+
+  marcarFechasReportePendientes() {
+    this.reportePeriodo = null;
+    this.errorReporte = '';
+  }
+
+  getNombrePeriodoReporte(): string {
+    return ({ semana: 'Semanal', mes: 'Mensual', dia: 'Diario', rango: 'Por fechas' } as const)[this.reportePeriodo?.periodo as 'semana' | 'mes' | 'dia' | 'rango'] || 'Personalizado';
   }
 
   getMaxReporteDia(): number {
@@ -142,7 +175,7 @@ export class HomeComponent implements OnInit {
     const r = this.reportePeriodo;
     const libro = XLSX.utils.book_new();
     const resumen = [
-      ['REPORTE RUJIM', r.periodo === 'semana' ? 'Semanal' : 'Mensual'],
+      ['REPORTE RUJIM', this.getNombrePeriodoReporte()],
       ['Período', `${r.desde} a ${r.hasta}`],
       [], ['RESUMEN DE VENTAS', 'Monto (S/)'],
       ['Taller', r.ventas.taller], ['Mostrador', r.ventas.mostrador], ['Total', r.ventas.total],
@@ -161,7 +194,7 @@ export class HomeComponent implements OnInit {
     const dinero = (n: number) => `S/ ${Number(n || 0).toFixed(2)}`;
     const filasVentas = (r.porDia || []).map((d: any) => `<tr><td>${escaparHtml(d.fecha)}</td><td>${dinero(d.taller)}</td><td>${dinero(d.mostrador)}</td><td>${dinero(d.taller + d.mostrador)}</td></tr>`).join('');
     const filasVehiculos = (r.vehiculos || []).map((v: any) => `<tr><td>${escaparHtml(v.placa || '—')}</td><td>${escaparHtml(v.vehiculo || '—')}</td><td>${escaparHtml(v.codigo || '—')}</td><td>${escaparHtml(v.estado || '—')}</td><td>${escaparHtml(String(v.fecha_ingreso || '').slice(0, 10))}</td></tr>`).join('');
-    const tituloPeriodo = r.periodo === 'semana' ? 'Semanal' : 'Mensual';
+    const tituloPeriodo = this.getNombrePeriodoReporte();
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte ${tituloPeriodo} RUJIM</title><style>
       @page{size:A4;margin:16mm}body{font:12px Arial,sans-serif;color:#172033}h1{font-size:21px;margin:0 0 5px}h2{font-size:15px;margin:22px 0 8px}.muted{color:#64748b}.cards{display:flex;gap:12px;margin:18px 0}.card{flex:1;border:1px solid #dbe3ef;border-radius:8px;padding:12px}.card strong{display:block;font-size:17px;margin-top:6px}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;border-bottom:1px solid #dbe3ef;padding:7px}th{background:#f1f5f9}footer{margin-top:24px;color:#64748b;font-size:10px}@media print{tr{page-break-inside:avoid}}
       </style></head><body><h1>Taller Mecánico RUJIM</h1><div class="muted">Reporte ${tituloPeriodo} · ${escaparHtml(r.desde)} al ${escaparHtml(r.hasta)}</div>

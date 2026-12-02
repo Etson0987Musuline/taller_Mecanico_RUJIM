@@ -8,9 +8,13 @@
 .report-metric strong { color: #0f172a; font-size: 1.4rem; }
 .report-metric small { color: #64748b; }
 .report-day { padding: .45rem 0; }
+.report-days-list { max-height: 320px; overflow-y: auto; padding-right: .35rem; }
 .report-bar-track { height: 7px; margin: .25rem 0; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
 .report-bar { display: block; height: 100%; border-radius: inherit; background: #f59e0b; }
 .report-vehicle-list { max-height: 260px; overflow-y: auto; }
+.report-date-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.report-date-filters label { display: grid; gap: .2rem; color: #64748b; }
+.report-date-filters input { min-width: 145px; }
 
 /* Animación de giro para botón de refrescar */
 @keyframes spin {

@@ -10,23 +10,32 @@ const sumarDias = (fecha, dias) => new Date(Date.parse(`${fecha}T12:00:00-05:00`
 
 const getReportePeriodo = async (req, res) => {
   const periodo = req.query.periodo;
-  if (!['semana', 'mes'].includes(periodo)) return res.status(400).json({ mensaje: 'Elige un período semanal o mensual.' });
+  if (!['semana', 'mes', 'dia', 'rango'].includes(periodo)) return res.status(400).json({ mensaje: 'Elige un período válido.' });
   try {
     const hoy = fechaLima(new Date());
     let desde;
-    let hasta;
+    let fechaFinal;
     if (periodo === 'semana') {
       const dia = new Date(`${hoy}T12:00:00-05:00`).getUTCDay();
       desde = sumarDias(hoy, -(dia + 6) % 7);
-      hasta = sumarDias(desde, 7);
+      fechaFinal = sumarDias(desde, 6);
     } else {
-      desde = `${hoy.slice(0, 7)}-01`;
-      const proximoMes = new Date(`${desde}T12:00:00-05:00`);
-      proximoMes.setUTCMonth(proximoMes.getUTCMonth() + 1);
-      hasta = proximoMes.toISOString().slice(0, 10);
+      if (periodo === 'mes') {
+        desde = `${hoy.slice(0, 7)}-01`;
+        const proximoMes = new Date(`${desde}T12:00:00-05:00`);
+        proximoMes.setUTCMonth(proximoMes.getUTCMonth() + 1);
+        fechaFinal = sumarDias(proximoMes.toISOString().slice(0, 10), -1);
+      } else {
+        const validaFecha = valor => typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) && !Number.isNaN(Date.parse(`${valor}T12:00:00Z`)) && new Date(`${valor}T12:00:00Z`).toISOString().slice(0, 10) === valor;
+        desde = periodo === 'dia' ? req.query.fecha : req.query.desde;
+        fechaFinal = periodo === 'dia' ? desde : req.query.hasta;
+        if (!validaFecha(desde) || !validaFecha(fechaFinal)) return res.status(400).json({ mensaje: 'Selecciona fechas válidas para el reporte.' });
+        if (desde > fechaFinal) return res.status(400).json({ mensaje: 'La fecha inicial no puede ser posterior a la fecha final.' });
+        if (Date.parse(`${fechaFinal}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`) > 365 * 86400000) return res.status(400).json({ mensaje: 'El rango máximo del reporte es de un año.' });
+      }
     }
     const desdeIso = `${desde}T00:00:00-05:00`;
-    const hastaIso = `${hasta}T00:00:00-05:00`;
+    const hastaIso = `${sumarDias(fechaFinal, 1)}T00:00:00-05:00`;
     const [ventas, facturas, ordenes] = await Promise.all([
       filas(() => supabase.from('ventas').select('id,total,created_at').gte('created_at', desdeIso).lt('created_at', hastaIso).order('created_at')),
       filas(() => supabase.from('facturas').select('id,total,fecha_emision').gte('fecha_emision', desdeIso).lt('fecha_emision', hastaIso).order('fecha_emision')),
@@ -35,6 +44,9 @@ const getReportePeriodo = async (req, res) => {
     const totalVentas = ventas.reduce((s, v) => s + (Number(v.total) || 0), 0);
     const totalTaller = facturas.reduce((s, f) => s + (Number(f.total) || 0), 0);
     const porDia = new Map();
+    for (let fecha = desde; fecha <= fechaFinal; fecha = sumarDias(fecha, 1)) {
+      porDia.set(fecha, { fecha, taller: 0, mostrador: 0 });
+    }
     for (const d of [...ventas.map(v => ({ fecha: v.created_at, canal: 'mostrador', total: v.total })), ...facturas.map(f => ({ fecha: f.fecha_emision, canal: 'taller', total: f.total }))]) {
       const dia = fechaLima(new Date(d.fecha));
       const item = porDia.get(dia) || { fecha: dia, taller: 0, mostrador: 0 };
@@ -42,7 +54,7 @@ const getReportePeriodo = async (req, res) => {
       porDia.set(dia, item);
     }
     return res.json({
-      periodo, desde, hasta: sumarDias(hasta, -1),
+      periodo, desde, hasta: fechaFinal,
       ventas: { taller: Math.round(totalTaller * 100) / 100, mostrador: Math.round(totalVentas * 100) / 100, total: Math.round((totalTaller + totalVentas) * 100) / 100, transacciones: facturas.length + ventas.length },
       vehiculos: ordenes,
       totalVehiculos: new Set(ordenes.map(o => o.placa || o.id)).size,
