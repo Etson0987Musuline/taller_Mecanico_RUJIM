@@ -24,7 +24,7 @@
         </div>
       </div>
 
-      <button type="button" class="btn-close-chat" (click)="closeChat()" aria-label="Cerrar chat">
+      <button type="button" class="btn-close-chat" (click)="closeChat()" aria-label="Cerrar conversación">
         <i class="bi bi-x-lg"></i>
       </button>
     </div>
@@ -96,14 +96,14 @@
               <i class="bi bi-check-circle-fill text-success"></i>
               <strong>Principal:</strong> {{ primaryDisplay }}
             </span>
-            <span class="badge bg-success-subtle text-success">Chat</span>
+            <span class="badge bg-success-subtle text-success">Conversación</span>
           </a>
           <a [href]="'https://wa.me/' + secondaryPhone" target="_blank" class="direct-line-link secundaria">
             <span class="d-flex align-items-center gap-1">
               <i class="bi bi-check-circle-fill text-info"></i>
               <strong>Secundaria:</strong> {{ secondaryDisplay }}
             </span>
-            <span class="badge bg-info-subtle text-info">Chat</span>
+            <span class="badge bg-info-subtle text-info">Conversación</span>
           </a>
         </div>
       </div>
