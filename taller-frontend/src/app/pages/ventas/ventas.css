@@ -1,24 +1,94 @@
-/* ── Categorías ── */
-.categorias-scroll {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
+/* ── Filtro compacto de categorías ── */
+.categorias-control { position: relative; z-index: 5; }
 
-.categoria-btn {
-  background: var(--ui-subtle, #f8f9fa);
-  color: var(--ui-text, #172435);
+.categoria-selector {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 7px 11px;
   border: 1px solid var(--ui-border, #dee2e6);
-  border-radius: 20px;
-  padding: 3px 12px;
-  font-size: 0.78rem;
+  border-radius: 8px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #172435);
+  font-size: .82rem;
   cursor: pointer;
-  transition: all 0.15s;
-  white-space: nowrap;
 }
 
-.categoria-btn:hover { border-color: var(--ui-accent, #f0a500); }
-.categoria-btn.activa { background: var(--ui-accent-soft, #fff4e5); color: var(--ui-accent, #a34c06); border-color: var(--ui-accent, #f0a500); font-weight: 600; }
+.categoria-selector strong { margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.categoria-selector:hover, .categoria-selector[aria-expanded="true"] { border-color: var(--ui-accent, #f0a500); }
+
+.categorias-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  z-index: 20;
+  width: min(320px, calc(100vw - 48px));
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--ui-border, #dee2e6);
+  border-radius: 10px;
+  background: var(--ui-surface, #fff);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
+}
+
+.categoria-opcion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-text, #172435);
+  text-align: left;
+  font-size: .82rem;
+  cursor: pointer;
+}
+
+.categoria-opcion:hover, .categoria-opcion.activa {
+  background: var(--ui-accent-soft, #fff4e5);
+  color: var(--ui-accent, #a34c06);
+  font-weight: 600;
+}
+
+/* ── Skeleton mientras llega el primer catálogo ── */
+.producto-skeleton {
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border, #e9ecef);
+  border-radius: 10px;
+  background: var(--ui-surface, #fff);
+}
+
+.skeleton-img, .skeleton-line, .skeleton-precio, .skeleton-boton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--ui-subtle, #eef1f5);
+}
+
+.skeleton-img { height: 80px; margin: -8px -8px 10px; border-radius: 0; }
+.skeleton-line { height: 9px; width: 72%; margin: 8px 0; }
+.skeleton-line-larga { width: 94%; height: 12px; }
+.skeleton-line-corta { width: 45%; }
+.skeleton-precio { width: 46%; height: 15px; margin: 12px 0; }
+.skeleton-boton { height: 30px; width: 100%; }
+
+.skeleton-img::after, .skeleton-line::after, .skeleton-precio::after, .skeleton-boton::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.58), transparent);
+  animation: ventas-skeleton 1.25s infinite;
+}
+
+@keyframes ventas-skeleton { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-img::after, .skeleton-line::after, .skeleton-precio::after, .skeleton-boton::after { animation: none; }
+}
 
 /* ── Grid de productos ── */
 .productos-grid {

@@ -10,6 +10,7 @@ import { environment } from '../../../environments/environment';
 import { buscarRepuestos } from '../../core/utils/busqueda-repuestos';
 import { escaparHtml } from '../../core/utils/html-seguro';
 import { imprimirDocumento } from '../../core/utils/imprimir-documento';
+import { normalizarTelefonoWhatsApp } from '../../shared/components/whatsapp-cliente/whatsapp-cliente';
 
 @Component({
   selector: 'app-ventas',
@@ -19,6 +20,10 @@ import { imprimirDocumento } from '../../core/utils/imprimir-documento';
   styleUrl: './ventas.css'
 })
 export class VentasComponent implements OnInit {
+  private static catalogoCache: any[] | null = null;
+  private static catalogoCacheActualizado = 0;
+  private static readonly CACHE_CATALOGO_MS = 20_000;
+
   @ViewChild('inputBusqueda') inputBusqueda!: ElementRef;
   @ViewChild('contenedorBusqueda') contenedorBusqueda!: ElementRef;
   @ViewChild('inputCodigo') inputCodigo!: ElementRef;
@@ -32,7 +37,9 @@ export class VentasComponent implements OnInit {
   categoriaActiva    = 'Todas';
   categorias:        string[] = [];
   yaBusco            = false;
+  mostrarCategorias  = false;
   cargandoProductos  = false;
+  skeletonProductos  = [0, 1, 2, 3, 4, 5];
   errorCatalogo      = '';
   mostrarProductoExterno = false;
   productoExternoForm: any = {};
@@ -42,6 +49,7 @@ export class VentasComponent implements OnInit {
   carrito:      any[] = [];
   clienteNombre = '';
   clienteDni    = '';
+  clienteTelefono = '';
   metodoPago    = 'efectivo';
   incluirIGV    = true;
   metodos       = ['efectivo','tarjeta','transferencia','yape','plin'];
@@ -75,14 +83,16 @@ export class VentasComponent implements OnInit {
     private router: Router
   ) {}
 
-  ngOnInit() { this.cargarProductos(); }
+  ngOnInit() {
+    this.yaBusco = true;
+    this.cargarProductos();
+  }
 
   @HostListener('document:click', ['$event'])
   onClickFuera(event: MouseEvent) {
-    if (this.contenedorBusqueda &&
+    if (this.mostrarCategorias && this.contenedorBusqueda &&
         !this.contenedorBusqueda.nativeElement.contains(event.target)) {
-      this.yaBusco = false;
-      this.cdr.detectChanges();
+      this.mostrarCategorias = false;
     }
   }
 
@@ -93,30 +103,49 @@ export class VentasComponent implements OnInit {
   }
 
   // ── Catálogo ──
-  cargarProductos() {
-    this.cargandoProductos = true;
+  cargarProductos(forzar = false) {
     this.errorCatalogo = '';
+    const cache = VentasComponent.catalogoCache;
+    const edadCache = Date.now() - VentasComponent.catalogoCacheActualizado;
+    if (cache !== null) {
+      this.aplicarCatalogo(cache);
+      this.cargandoProductos = forzar || edadCache >= VentasComponent.CACHE_CATALOGO_MS;
+      if (!forzar && edadCache < VentasComponent.CACHE_CATALOGO_MS) {
+        this.cargandoProductos = false;
+        this.cdr.detectChanges();
+        return;
+      }
+    } else {
+      this.cargandoProductos = true;
+    }
+
     this.http.get<any[]>(this.urlRep).subscribe({
       next: (data) => {
-        this.todosProductos = Array.isArray(data) ? data : [];
-        this.todosProductos.forEach(p => {
-          if (this.cantidadesProducto[p.id] == null) this.cantidadesProducto[p.id] = 1;
-        });
-        this.categorias     = ['Todas', ...new Set(
-          this.todosProductos.map(p => p.categoria?.trim()).filter(Boolean)
-        )];
+        VentasComponent.catalogoCache = Array.isArray(data) ? data : [];
+        VentasComponent.catalogoCacheActualizado = Date.now();
+        this.aplicarCatalogo(VentasComponent.catalogoCache);
         this.cargandoProductos = false;
-        if (this.busqueda || this.categoriaActiva !== 'Todas') this.buscar();
         this.cdr.detectChanges();
       },
       error: (err) => {
-        this.todosProductos = [];
-        this.productosMostrados = [];
         this.cargandoProductos = false;
-        this.errorCatalogo = err.error?.mensaje || 'No se pudo cargar el catálogo. Verifica tu conexión e inténtalo nuevamente.';
+        if (!this.todosProductos.length) {
+          this.errorCatalogo = err.error?.mensaje || 'No se pudo cargar el catálogo. Verifica tu conexión e inténtalo nuevamente.';
+        }
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private aplicarCatalogo(data: any[]) {
+    this.todosProductos = data;
+    this.todosProductos.forEach(p => {
+      if (this.cantidadesProducto[p.id] == null) this.cantidadesProducto[p.id] = 1;
+    });
+    this.categorias = ['Todas', ...new Set(
+      this.todosProductos.map(p => p.categoria?.trim()).filter(Boolean)
+    )];
+    if (this.yaBusco) this.buscar();
   }
 
   buscar() {
@@ -133,7 +162,13 @@ export class VentasComponent implements OnInit {
 
   filtrarPorCategoria(cat: string) {
     this.categoriaActiva = cat;
+    this.mostrarCategorias = false;
     this.buscar();
+  }
+
+  alternarCategorias(event: MouseEvent) {
+    event.stopPropagation();
+    this.mostrarCategorias = !this.mostrarCategorias;
   }
 
   cantidadElegida(producto: any): number {
@@ -149,10 +184,9 @@ export class VentasComponent implements OnInit {
 
   limpiarBusqueda() {
     this.busqueda          = '';
-    this.yaBusco           = false;
+    this.yaBusco           = true;
     this.avisoBusquedaCodigo = '';
-    this.productosMostrados = [];
-    this.cdr.detectChanges();
+    this.buscar();
   }
 
   abrirProductoExterno(nombreBuscado = '') {
@@ -287,6 +321,7 @@ export class VentasComponent implements OnInit {
     this.carrito       = [];
     this.clienteNombre = '';
     this.clienteDni    = '';
+    this.clienteTelefono = '';
     this.metodoPago    = 'efectivo';
     this.incluirIGV    = true;
     this.productoError = '';
@@ -324,6 +359,7 @@ export class VentasComponent implements OnInit {
           ...res,
           cliente:         this.clienteNombre || 'Cliente general',
           dni:             this.clienteDni,
+          telefono:        this.clienteTelefono,
           metodo:          this.metodoPago,
           items:           [...this.carrito],
           subtotal:        Number(res.subtotal ?? this.subtotal),
@@ -335,7 +371,14 @@ export class VentasComponent implements OnInit {
         };
         this.procesando = false;
         this.carrito    = [];
-        this.cargarProductos();
+        for (const item of this.ventaExitosa.items) {
+          if (item.es_externo) continue;
+          const producto = this.todosProductos.find(p => String(p.id) === String(item.repuesto_id));
+          if (producto) producto.stock = Math.max(0, Number(producto.stock || 0) - Number(item.cantidad || 0));
+        }
+        VentasComponent.catalogoCache = this.todosProductos;
+        VentasComponent.catalogoCacheActualizado = 0;
+        this.cargarProductos(true);
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -344,6 +387,36 @@ export class VentasComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  get enlaceWhatsAppBoleta(): string | null {
+    const venta = this.ventaExitosa;
+    const telefono = normalizarTelefonoWhatsApp(this.clienteTelefono);
+    if (!venta || !telefono) return null;
+    const fecha = new Date(venta.fecha).toLocaleString('es-PE');
+    const detalle = (venta.items || []).map((item: any) => {
+      const precio = Math.max(0, Number(item.precio_unitario) - (Number(item.descuento) || 0));
+      return `• ${item.cantidad} x ${item.nombre}: S/ ${(precio * Number(item.cantidad)).toFixed(2)}`;
+    }).join('\n');
+    const mensaje = [
+      `Hola ${venta.cliente || 'cliente'}, gracias por tu compra en Taller RUJIM.`,
+      `Comprobante: ${venta.numero || 'venta'}`,
+      `Fecha: ${fecha}`,
+      '',
+      'Detalle:',
+      detalle,
+      '',
+      `Subtotal: S/ ${Number(venta.subtotal || 0).toFixed(2)}`,
+      `${venta.incluye_igv ? 'IGV (18%)' : 'IGV no aplicado'}: S/ ${Number(venta.igv || 0).toFixed(2)}`,
+      `TOTAL: S/ ${Number(venta.total || 0).toFixed(2)}`,
+      '',
+      '¡Gracias por confiar en nosotros!'
+    ].join('\n');
+    return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+  }
+
+  get telefonoBoletaInvalido(): boolean {
+    return Boolean(this.ventaExitosa && this.clienteTelefono.trim() && !normalizarTelefonoWhatsApp(this.clienteTelefono));
   }
 
   imprimirBoleta() {

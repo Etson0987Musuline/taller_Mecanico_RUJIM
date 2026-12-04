@@ -25,26 +25,38 @@
   <div *ngIf="vista === 'carrito'">
 
     <!-- Venta exitosa -->
-    <div *ngIf="ventaExitosa" class="card border-0 shadow-sm border-success mb-4">
-      <div class="card-body text-center py-5">
-        <i class="bi bi-check-circle-fill text-success" style="font-size:3.5rem"></i>
-        <h4 class="mt-3 fw-bold text-success">¡Venta registrada!</h4>
-        <p class="text-muted mb-1">Boleta: <strong>{{ ventaExitosa.numero }}</strong></p>
-        <p class="mb-3 fw-bold text-success" style="font-size:1.5rem">
-          S/ {{ ventaExitosa.total | number:'1.2-2' }}
-        </p>
-        <div class="d-flex justify-content-center gap-2">
-          <button class="btn btn-success px-4" (click)="imprimirBoleta()">
+    <div *ngIf="ventaExitosa" class="card border-0 shadow-sm border-success mb-3">
+      <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3 py-3">
+        <div>
+          <h5 class="fw-bold text-success mb-1"><i class="bi bi-check-circle-fill me-2"></i>¡Venta registrada!</h5>
+          <div class="text-muted small">Boleta: <strong>{{ ventaExitosa.numero }}</strong></div>
+          <div class="fw-bold text-success">Total: S/ {{ ventaExitosa.total | number:'1.2-2' }}</div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a *ngIf="enlaceWhatsAppBoleta" class="btn btn-success" [href]="enlaceWhatsAppBoleta"
+             target="_blank" rel="noopener noreferrer">
+            <i class="bi bi-whatsapp me-1"></i>Enviar comprobante por WhatsApp
+          </a>
+          <span *ngIf="telefonoBoletaInvalido" class="text-danger small" role="status">
+            Corrige el teléfono para compartir el comprobante por WhatsApp.
+          </span>
+          <span *ngIf="!clienteTelefono.trim()" class="text-muted small">
+            Agrega un teléfono para compartir el comprobante.
+          </span>
+          <button class="btn btn-outline-success" (click)="imprimirBoleta()">
             <i class="bi bi-printer me-1"></i>Imprimir boleta
           </button>
-          <button class="btn btn-warning px-4" (click)="limpiarCarrito()">
+          <button class="btn btn-warning" (click)="limpiarCarrito()">
             <i class="bi bi-plus-lg me-1"></i>Nueva venta
           </button>
         </div>
       </div>
+      <div *ngIf="enlaceWhatsAppBoleta" class="px-3 pb-2 text-muted small">
+        Se abrirá WhatsApp con el mensaje preparado; confirma el envío desde WhatsApp.
+      </div>
     </div>
 
-    <div *ngIf="!ventaExitosa" class="row g-3">
+    <div class="row g-3">
 
       <!-- ── Izquierda: buscador + productos ── -->
       <div class="col-lg-7">
@@ -86,24 +98,43 @@
               <i class="bi bi-info-circle me-1"></i>{{ avisoBusquedaCodigo }}
             </div>
 
-            <div *ngIf="cargandoProductos" class="text-center text-muted py-3" role="status">
-              <span class="spinner-border spinner-border-sm me-2"></span>Cargando productos...
+            <div *ngIf="cargandoProductos && todosProductos.length" class="text-muted small py-2" role="status">
+              <span class="spinner-border spinner-border-sm me-2"></span>Actualizando existencias…
             </div>
             <div *ngIf="errorCatalogo" class="alert alert-warning py-2 d-flex justify-content-between align-items-center gap-2" role="alert">
               <span>{{ errorCatalogo }}</span>
               <button type="button" class="btn btn-sm btn-outline-dark flex-shrink-0" (click)="cargarProductos()">Reintentar</button>
             </div>
 
-            <div class="categorias-scroll mb-3" *ngIf="!cargandoProductos && !errorCatalogo && categorias.length">
-              <button *ngFor="let cat of categorias" class="categoria-btn"
-                [class.activa]="categoriaActiva === cat"
-                (click)="filtrarPorCategoria(cat)">
-                {{ cat }}
+            <div class="categorias-control mb-3" *ngIf="categorias.length">
+              <button type="button" class="categoria-selector" (click)="alternarCategorias($event)"
+                      [attr.aria-expanded]="mostrarCategorias" aria-haspopup="true">
+                <i class="bi bi-grid me-2"></i>Categoría: <strong>{{ categoriaActiva }}</strong>
+                <i class="bi ms-2" [class.bi-chevron-down]="!mostrarCategorias" [class.bi-chevron-up]="mostrarCategorias"></i>
               </button>
+              <div *ngIf="mostrarCategorias" class="categorias-menu" role="menu">
+                <button *ngFor="let cat of categorias" type="button" class="categoria-opcion"
+                        [class.activa]="categoriaActiva === cat" role="menuitem"
+                        (click)="filtrarPorCategoria(cat)">
+                  <span>{{ cat }}</span>
+                  <i *ngIf="categoriaActiva === cat" class="bi bi-check2"></i>
+                </button>
+              </div>
             </div>
 
             <!-- Grid productos -->
-            <div *ngIf="yaBusco && !cargandoProductos && !errorCatalogo">
+            <div *ngIf="cargandoProductos && !todosProductos.length" class="productos-grid" role="status" aria-label="Cargando productos">
+              <div *ngFor="let skeleton of skeletonProductos" class="producto-skeleton" aria-hidden="true">
+                <div class="skeleton-img"></div>
+                <div class="skeleton-line skeleton-line-larga"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line skeleton-line-corta"></div>
+                <div class="skeleton-precio"></div>
+                <div class="skeleton-boton"></div>
+              </div>
+            </div>
+
+            <div *ngIf="yaBusco && (!cargandoProductos || todosProductos.length > 0) && !errorCatalogo">
               <div *ngIf="productosMostrados.length === 0"
                    class="text-center text-muted py-4">
                 <i class="bi bi-box-seam" style="font-size:2rem"></i>
@@ -349,6 +380,13 @@
                      placeholder="Nombre (opcional)" [(ngModel)]="clienteNombre">
               <input class="form-control form-control-sm mb-3"
                      placeholder="DNI (opcional)" [(ngModel)]="clienteDni">
+              <label for="telefonoBoleta" class="form-label small fw-semibold mb-1">
+                Teléfono para enviar el comprobante por WhatsApp (opcional)
+              </label>
+              <input id="telefonoBoleta" class="form-control form-control-sm mb-1" type="tel"
+                     inputmode="tel" autocomplete="tel" placeholder="Ej.: 987 654 321 o +51 987 654 321"
+                     [(ngModel)]="clienteTelefono">
+              <small class="text-muted d-block mb-3">Se usará solo para preparar el mensaje de esta venta.</small>
 
               <h6 class="fw-bold mb-2">
                 <i class="bi bi-cash me-1 text-warning"></i>Método de pago
