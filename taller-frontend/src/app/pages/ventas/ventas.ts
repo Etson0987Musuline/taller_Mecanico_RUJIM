@@ -11,6 +11,7 @@ import { buscarRepuestos } from '../../core/utils/busqueda-repuestos';
 import { escaparHtml } from '../../core/utils/html-seguro';
 import { imprimirDocumento } from '../../core/utils/imprimir-documento';
 import { normalizarTelefonoWhatsApp } from '../../shared/components/whatsapp-cliente/whatsapp-cliente';
+import { timeout } from 'rxjs';
 
 @Component({
   selector: 'app-ventas',
@@ -54,6 +55,7 @@ export class VentasComponent implements OnInit {
   incluirIGV    = true;
   metodos       = ['efectivo','tarjeta','transferencia','yape','plin'];
   procesando    = false;
+  errorVenta    = '';
   productoError = '';
   avisoBusquedaCodigo = '';
   cantidadesProducto: Record<string, number> = {};
@@ -71,6 +73,7 @@ export class VentasComponent implements OnInit {
   cargandoHistorial = false;
   ventaDetalle:     any   = null;
   mostrarDetalle    = false;
+  telefonoHistorial = '';
 
   private urlBase = environment.apiUrl.replace('/api', '');
   private urlRep  = `${environment.apiUrl}/repuestos`;
@@ -330,10 +333,19 @@ export class VentasComponent implements OnInit {
   }
 
   procesarVenta() {
-    if (this.carrito.length === 0) return;
+    this.errorVenta = '';
+    if (this.carrito.length === 0) {
+      this.errorVenta = 'Agrega al menos un producto antes de confirmar la venta.';
+      return;
+    }
     const errorUbicacion = this.carrito.filter(i => !i.es_externo).map(validarSalida).find(Boolean);
-    if (errorUbicacion) { this.productoError = errorUbicacion; return; }
+    if (errorUbicacion) {
+      this.errorVenta = errorUbicacion;
+      this.cdr.detectChanges();
+      return;
+    }
     this.procesando = true;
+    this.cdr.detectChanges();
     const payload = {
       cliente_nombre: this.clienteNombre || 'Cliente general',
       cliente_dni:    this.clienteDni,
@@ -353,7 +365,7 @@ export class VentasComponent implements OnInit {
         codigo:          i.codigo
       }))
     };
-    this.ventasService.create(payload).subscribe({
+    this.ventasService.create(payload).pipe(timeout({ first: 30000 })).subscribe({
       next: (res) => {
         this.ventaExitosa = {
           ...res,
@@ -382,8 +394,10 @@ export class VentasComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: (err) => {
-        alert(err.error?.mensaje || 'Error al procesar la venta');
         this.procesando = false;
+        this.errorVenta = err.name === 'TimeoutError'
+          ? 'El servidor tardó demasiado en responder. Revisa el Historial antes de volver a confirmar para evitar registrar la venta dos veces.'
+          : err.error?.mensaje || 'No se pudo confirmar la venta. Verifica tu conexión, las existencias y la ubicación elegida.';
         this.cdr.detectChanges();
       }
     });
@@ -516,6 +530,8 @@ export class VentasComponent implements OnInit {
   }
 
   verDetalle(venta: any) {
+    this.telefonoHistorial = '';
+    this.ventaDetalle = null;
     this.ventasService.getById(venta.id).subscribe({
       next: (data) => {
         this.ventaDetalle   = data;
@@ -523,6 +539,42 @@ export class VentasComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  get enlaceWhatsAppHistorial(): string | null {
+    const venta = this.ventaDetalle;
+    const telefono = normalizarTelefonoWhatsApp(this.telefonoHistorial);
+    if (!venta || !telefono) return null;
+    const detalle = (venta.detalle || []).map((item: any) => {
+      const cantidad = Number(item.cantidad) || 0;
+      const importe = Number(item.subtotal ?? ((Number(item.precio_unitario) - (Number(item.descuento) || 0)) * cantidad));
+      return `• ${cantidad} x ${item.producto || 'Producto'}: S/ ${importe.toFixed(2)}`;
+    }).join('\n');
+    const subtotal = Number(venta.subtotal ?? 0);
+    const igv = Number(venta.igv ?? 0);
+    const total = Number(venta.total ?? subtotal + igv);
+    const incluyeIgv = venta.incluye_igv ?? igv > 0;
+    const fecha = new Date(venta.created_at).toLocaleString('es-PE');
+    const mensaje = [
+      'PROFORMA DE VENTA · TALLER RUJIM',
+      `N.º ${venta.numero || '—'}`,
+      `Cliente: ${venta.cliente_nombre || 'Cliente general'}`,
+      `Fecha: ${fecha}`,
+      '',
+      'Detalle:',
+      detalle || 'Sin detalle de productos',
+      '',
+      `Subtotal: S/ ${subtotal.toFixed(2)}`,
+      `${incluyeIgv ? 'IGV (18%)' : 'IGV no aplicado'}: S/ ${igv.toFixed(2)}`,
+      `TOTAL: S/ ${total.toFixed(2)}`,
+      '',
+      'Este mensaje contiene el detalle referencial de la venta.'
+    ].join('\n');
+    return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+  }
+
+  get telefonoHistorialInvalido(): boolean {
+    return Boolean(this.telefonoHistorial.trim() && !normalizarTelefonoWhatsApp(this.telefonoHistorial));
   }
 }
 

@@ -405,6 +405,9 @@
                 </button>
               </div>
 
+              <div *ngIf="errorVenta" class="alert alert-danger py-2 small mb-2" role="alert">
+                <i class="bi bi-exclamation-circle me-1"></i>{{ errorVenta }}
+              </div>
               <button class="btn btn-warning w-100 fw-bold py-2"
                       (click)="procesarVenta()"
                       [disabled]="carrito.length === 0 || procesando">
@@ -461,8 +464,14 @@
               </td>
               <td>
                 <button class="btn btn-sm btn-outline-secondary"
+                        title="Ver detalle" aria-label="Ver detalle de la venta"
                         (click)="verDetalle(v)">
                   <i class="bi bi-eye"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-success ms-1"
+                        title="Preparar proforma para WhatsApp" aria-label="Preparar proforma para WhatsApp"
+                        (click)="verDetalle(v)">
+                  <i class="bi bi-whatsapp"></i>
                 </button>
               </td>
             </tr>
@@ -547,6 +556,23 @@
       <div class="d-flex justify-content-between fw-bold">
         <span>Total:</span>
         <span class="text-success">S/ {{ ventaDetalle.total | number:'1.2-2' }}</span>
+      </div>
+      <div class="border-top mt-3 pt-3">
+        <h6 class="fw-bold"><i class="bi bi-whatsapp text-success me-1"></i>Enviar proforma por WhatsApp</h6>
+        <label for="telefonoHistorial" class="form-label small mb-1">Teléfono del cliente</label>
+        <input id="telefonoHistorial" class="form-control form-control-sm" type="tel"
+               inputmode="tel" autocomplete="tel" [(ngModel)]="telefonoHistorial"
+               placeholder="Ej.: 987 654 321 o +51 987 654 321">
+        <small *ngIf="telefonoHistorialInvalido" class="text-danger d-block mt-1" role="alert">
+          Revisa el número. En Perú ingresa 9 dígitos que comiencen con 9 o el código +51.
+        </small>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <a *ngIf="enlaceWhatsAppHistorial" class="btn btn-success btn-sm"
+             [href]="enlaceWhatsAppHistorial" target="_blank" rel="noopener noreferrer">
+            <i class="bi bi-whatsapp me-1"></i>Abrir WhatsApp con la proforma
+          </a>
+          <span class="text-muted small">El número se usa solo para preparar este mensaje.</span>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
