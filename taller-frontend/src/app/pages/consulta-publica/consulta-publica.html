@@ -8,7 +8,7 @@
 
       <!-- Brand Logo Oficial -->
       <a class="navbar-brand d-flex align-items-center brand-logo" routerLink="/">
-        <img src="/img/logo-white.png" alt="Taller Automotriz RUJIM" class="navbar-brand-logo">
+        <img [src]="branding.logoUrl()" alt="Taller Automotriz RUJIM" class="navbar-brand-logo">
       </a>
 
       <!-- Acciones de cabecera -->
@@ -702,7 +702,7 @@
         <div class="col-12 col-md-5">
           <div class="d-flex align-items-center mb-3">
             <a routerLink="/" class="text-decoration-none">
-              <img src="/img/logo-white.png" alt="Taller Automotriz RUJIM" class="footer-brand-logo">
+              <img [src]="branding.logoUrl()" alt="Taller Automotriz RUJIM" class="footer-brand-logo">
             </a>
           </div>
           <p class="text-secondary-custom small mb-3">

@@ -1,6 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { BrandingService } from '../../../core/services/branding.service';
 
 @Component({
   selector: 'app-whatsapp-widget',
@@ -10,6 +11,7 @@ import { FormsModule } from '@angular/forms';
   styleUrl: './whatsapp-widget.css'
 })
 export class WhatsappWidgetComponent {
+  readonly branding = inject(BrandingService);
   // Líneas oficiales de WhatsApp
   @Input() primaryPhone: string = '51972865276';
   @Input() primaryDisplay: string = '+51 972 865 276';

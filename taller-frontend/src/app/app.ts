@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { ThemeService } from './core/services/theme.service';
+import { BrandingService } from './core/services/branding.service';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
@@ -10,5 +11,6 @@ import { RouterOutlet } from '@angular/router';
 })
 export class App {
   readonly appearance = inject(ThemeService);
+  readonly branding = inject(BrandingService);
   protected readonly title = signal('taller-frontend');
 }

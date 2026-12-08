@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef, OnInit } from '@angular/core';
+import { Component, ChangeDetectorRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -6,6 +6,7 @@ import { SeguimientoService } from '../../core/services/seguimiento.service';
 import { ServiciosService } from '../../core/services/servicios.service';
 import { RolService } from '../../core/services/rol.service';
 import { WhatsappWidgetComponent } from '../../shared/components/whatsapp-widget/whatsapp-widget';
+import { BrandingService } from '../../core/services/branding.service';
 
 @Component({
   selector: 'app-consulta-publica',
@@ -15,6 +16,7 @@ import { WhatsappWidgetComponent } from '../../shared/components/whatsapp-widget
   styleUrl: './consulta-publica.css'
 })
 export class ConsultaPublicaComponent implements OnInit {
+  readonly branding = inject(BrandingService);
   busqueda = '';
   tipoBusqueda: 'placa' | 'dni' | 'nombre' = 'placa';
   resultados: any[] = [];

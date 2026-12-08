@@ -67,6 +67,11 @@ export const routes: Routes = [
         canActivate: [adminGuard],
         loadComponent: () => import('./pages/usuarios/usuarios').then(m => m.UsuariosComponent)
       },
+      {
+        path: 'marca',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./pages/configuracion-marca/configuracion-marca').then(m => m.ConfiguracionMarcaComponent)
+      },
     ]
   },
   { path: '**', redirectTo: 'consulta' }

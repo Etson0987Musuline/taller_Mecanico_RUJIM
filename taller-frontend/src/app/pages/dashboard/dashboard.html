@@ -4,7 +4,7 @@
   <aside class="sidebar">
     <div class="sidebar-header">
       <a routerLink="/dashboard" class="d-flex align-items-center text-decoration-none sidebar-brand-link">
-        <img src="/img/logo-icon.png" alt="RUJIM" class="sidebar-brand-icon me-2">
+        <img [src]="branding.logoUrl()" alt="Logo RUJIM" class="sidebar-brand-icon me-2">
         <span class="sidebar-title">RUJIM</span>
       </a>
       <button class="btn-toggle ms-auto" (click)="menuAbierto = !menuAbierto">

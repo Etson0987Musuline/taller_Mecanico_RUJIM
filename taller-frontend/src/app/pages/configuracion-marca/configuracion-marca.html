@@ -1,0 +1,49 @@
+<section class="marca-pagina">
+  <header class="mb-4">
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <i class="bi bi-palette2 text-warning fs-4"></i>
+      <h1 class="h3 fw-bold mb-0">Logo principal</h1>
+    </div>
+    <p class="text-muted mb-0">Cambia la imagen que identifica al taller en la página pública, el inicio de sesión y el panel.</p>
+  </header>
+
+  <div class="card border-0 shadow-sm marca-card">
+    <div class="card-body p-4">
+      <h2 class="h5 fw-bold">Vista previa</h2>
+      <p class="text-muted small">El archivo se adapta automáticamente para verse bien en los distintos encabezados.</p>
+
+      <div class="logo-preview" aria-label="Vista previa del logo principal">
+        <img [src]="vistaPrevia || branding.logoUrl()" alt="Logo principal RUJIM">
+      </div>
+
+      <div *ngIf="error" class="alert alert-danger py-2 mt-3" role="alert">{{ error }}</div>
+      <div *ngIf="exito" class="alert alert-success py-2 mt-3" role="status">{{ exito }}</div>
+
+      <input #selectorLogo class="d-none" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+             aria-label="Seleccionar un nuevo logo" (change)="seleccionarArchivo($event)">
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="button" class="btn btn-outline-secondary" (click)="selectorLogo.click()"
+                [disabled]="guardando || restaurando">
+          <i class="bi bi-image me-1"></i>{{ archivo ? 'Elegir otra imagen' : 'Seleccionar imagen' }}
+        </button>
+        <button type="button" class="btn btn-warning fw-semibold" (click)="guardarLogo(selectorLogo)"
+                [disabled]="!archivo || guardando || restaurando">
+          <span *ngIf="guardando" class="spinner-border spinner-border-sm me-2"></span>
+          <i *ngIf="!guardando" class="bi bi-cloud-arrow-up me-1"></i>
+          {{ guardando ? 'Guardando…' : 'Guardar logo' }}
+        </button>
+        <button type="button" class="btn btn-link text-secondary" (click)="limpiarSeleccion(selectorLogo)"
+                *ngIf="archivo" [disabled]="guardando">
+          Cancelar selección
+        </button>
+        <button type="button" class="btn btn-outline-danger ms-md-auto" (click)="restaurarLogo(selectorLogo)"
+                [disabled]="guardando || restaurando">
+          <span *ngIf="restaurando" class="spinner-border spinner-border-sm me-2"></span>
+          <i *ngIf="!restaurando" class="bi bi-arrow-counterclockwise me-1"></i>
+          {{ restaurando ? 'Restaurando…' : 'Restaurar logo original' }}
+        </button>
+      </div>
+      <small class="d-block text-muted mt-3">Formatos JPG, PNG o WEBP · máximo 3 MB. Se conservará la transparencia de imágenes PNG.</small>
+    </div>
+  </div>
+</section>

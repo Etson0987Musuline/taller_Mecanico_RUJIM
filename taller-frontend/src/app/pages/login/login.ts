@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef,OnInit } from '@angular/core';
+import { Component, ChangeDetectorRef,OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CommonModule } from '@angular/common';
@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink,ActivatedRoute } from '@angular/router';
 import {environment} from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
+import { BrandingService } from '../../core/services/branding.service';
 
 @Component({
   selector: 'app-login',
@@ -15,6 +16,7 @@ import { AuthService } from '../../core/services/auth.service';
   styleUrls: ['./login.css']
 })
 export class LoginComponent implements OnInit {
+  readonly branding = inject(BrandingService);
   googleUrl=`${environment.apiUrl}/auth/google?tipo=admin`;
   registroUrl=`${environment.apiUrl}/auth/google?tipo=cliente`;
   mostrarRegistro = false;

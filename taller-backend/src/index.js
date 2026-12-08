@@ -23,6 +23,7 @@ app.use('/api/servicios',(req,res,next) => req.path==='/publicos' && req.method=
 
 // Rutas PÚBLICAS (sin token)
 app.use('/api/auth',         require('./routes/auth.routes'));
+app.use('/api/branding',     require('./routes/branding.routes'));
 app.use('/api/seguimiento',  require('./routes/seguimiento.routes'));
 app.use('/api/consulta-doc',verificarToken,soloAdmin,require('./routes/consulta-doc.routes'));
 app.use('/api/cotizaciones', require('./routes/cotizaciones.routes'));

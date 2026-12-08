@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { RolService } from '../../core/services/rol.service';
+import { BrandingService } from '../../core/services/branding.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -27,6 +28,7 @@ export class DashboardComponent {
     { path: 'ventas',    label: 'Ventas',      icono: 'bi-cart-fill' },
     { path: 'facturas',  label: 'Facturación', icono: 'bi-receipt-cutoff' },
     { path: 'usuarios',  label: 'Usuarios',    icono: 'bi-person-gear' },
+    { path: 'marca',     label: 'Marca y logo', icono: 'bi-palette2' },
   ];
 
   menuMecanico = [
@@ -42,7 +44,8 @@ export class DashboardComponent {
   constructor(
     private auth: AuthService,
     public rol: RolService,
-    private router: Router
+    private router: Router,
+    public branding: BrandingService
   ) {
     this.usuario = this.auth.getUsuario();
   }
