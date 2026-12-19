@@ -1,13 +1,15 @@
 import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { WhatsappClienteComponent, OrdenContacto } from '../../shared/components/whatsapp-cliente/whatsapp-cliente';
 import { coincideRepuesto } from '../../core/utils/busqueda-repuestos';
-import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy, NgZone } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy, NgZone, inject, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { OrdenesService } from '../../core/services/ordenes.service';
 import { HttpClient } from '@angular/common/http';
 import { RolService } from '../../core/services/rol.service';
 import { environment } from '../../../environments/environment';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-ordenes',
@@ -97,6 +99,9 @@ export class OrdenesComponent implements OnInit {
   private urlUsuarios = `${environment.apiUrl}/usuarios/mecanicos`;
   private urlServicios = `${environment.apiUrl}/servicios`;
   private urlRepuestos = `${environment.apiUrl}/repuestos`;
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private ordenesService: OrdenesService,
@@ -107,6 +112,17 @@ export class OrdenesComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.ruta.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const consulta = params.get('q');
+      if (consulta !== null) {
+        this.busqueda = consulta.trim();
+        this.aplicarFiltros();
+      }
+      if (params.get('nueva') === '1') {
+        this.nueva();
+        this.router.navigate([], { relativeTo: this.ruta, queryParams: { nueva: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      }
+    });
     this.cargar();
     this.cargarCatalogos();
   }

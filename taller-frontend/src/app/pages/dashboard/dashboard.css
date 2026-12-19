@@ -1,6 +1,8 @@
+:host { display: block; height: 100%; }
+
 .dashboard-layout {
   display: flex;
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
   background-color: #0f172a;
 }
@@ -179,10 +181,54 @@
 
 .main-content {
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
   background: #f8fafc !important;
   color: #1e293b !important;
   padding: 2rem;
+}
+
+.mobile-open, .mobile-close, .menu-fondo { display: none; }
+
+@media (min-width: 992px) {
+  .sidebar-cerrado .sidebar-header { flex-direction: column; gap: .5rem; padding: .75rem .5rem; }
+  .sidebar-cerrado .sidebar-brand-icon { margin-right: 0 !important; }
+  .sidebar-cerrado .desktop-toggle { margin-left: 0 !important; }
+  .sidebar-cerrado .nav-item { justify-content: center; padding-inline: 8px; }
+}
+
+@media (max-width: 991px) {
+  .sidebar, .sidebar-cerrado .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(280px, 85vw);
+    min-width: 0;
+    z-index: 1051;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform .2s ease, visibility .2s;
+  }
+  .menu-movil-abierto .sidebar { transform: translateX(0); visibility: visible; }
+  .sidebar-cerrado .sidebar-title, .sidebar-cerrado .nav-label { display: inline; }
+  .desktop-toggle { display: none; }
+  .mobile-close, .mobile-open { display: inline-flex; align-items: center; gap: .35rem; }
+  .mobile-open i { font-size: 1.25rem; line-height: 1; }
+  .menu-fondo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    border: 0;
+    background: rgba(15, 23, 42, .55);
+  }
+  .dashboard-topbar { justify-content: space-between; gap: .75rem; }
+  .main-content { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .nav-item { transition: none; }
 }
 
 @media (max-width: 576px) {
@@ -192,4 +238,11 @@
   .topbar-user-label { flex: 1; }
   .topbar-user-label > div:first-child { max-width: 100%; }
   .topbar-logout { padding-inline: 0.5rem; }
+}
+
+@media (max-width: 400px) {
+  .dashboard-topbar { padding-inline: .65rem; }
+  .topbar-user { width: auto; }
+  .topbar-user .avatar { display: none; }
+  .mobile-open span { display: none; }
 }

@@ -1,21 +1,30 @@
-<div class="dashboard-layout" [class.sidebar-cerrado]="!menuAbierto">
+<div class="dashboard-layout" [class.sidebar-cerrado]="!menuAbierto" [class.menu-movil-abierto]="menuMovil">
+
+  <button *ngIf="menuMovil" type="button" class="menu-fondo" aria-label="Cerrar menú de navegación" (click)="cerrarMenuMovil()"></button>
 
   <!-- Sidebar -->
-  <aside class="sidebar">
+  <aside id="navegacion-panel" class="sidebar">
     <div class="sidebar-header">
-      <a routerLink="/dashboard" class="d-flex align-items-center text-decoration-none sidebar-brand-link">
+      <a [routerLink]="inicioRuta" (click)="cerrarMenuMovil()" aria-label="Ir al inicio del panel" class="d-flex align-items-center text-decoration-none sidebar-brand-link">
         <img [src]="branding.logoUrl()" alt="Logo RUJIM" class="sidebar-brand-icon me-2">
         <span class="sidebar-title">RUJIM</span>
       </a>
-      <button class="btn-toggle ms-auto" (click)="menuAbierto = !menuAbierto">
+      <button type="button" class="btn-toggle desktop-toggle ms-auto" [attr.aria-expanded]="menuAbierto"
+              [attr.aria-label]="menuAbierto ? 'Contraer menú' : 'Expandir menú'" (click)="menuAbierto = !menuAbierto">
         <i class="bi" [class.bi-layout-sidebar-inset]="menuAbierto" [class.bi-layout-sidebar]="!menuAbierto"></i>
+      </button>
+      <button #cerrarMovil type="button" class="btn-toggle mobile-close ms-auto" aria-label="Cerrar menú" (click)="cerrarMenuMovil()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
       </button>
     </div>
 
-    <nav class="sidebar-nav mt-3">
+    <nav class="sidebar-nav mt-3" aria-label="Navegación del panel">
       <a *ngFor="let item of menuItems"
          [routerLink]="'/dashboard/' + item.path"
+         (click)="cerrarMenuMovil()"
          routerLinkActive="activo"
+         #activo="routerLinkActive" [attr.aria-current]="activo.isActive ? 'page' : null"
+         [attr.title]="item.label" [attr.aria-label]="item.label"
          class="nav-item">
         <i class="bi {{ item.icono }}"></i>
         <span class="nav-label">{{ item.label }}</span>
@@ -27,6 +36,10 @@
   <!-- Contenido principal -->
   <main class="main-content">
     <header class="dashboard-topbar">
+      <button #abrirMovil type="button" class="btn btn-outline-secondary mobile-open" aria-label="Abrir menú de navegación"
+              aria-controls="navegacion-panel" [attr.aria-expanded]="menuMovil" (click)="abrirMenuMovil()">
+        <i class="bi bi-list" aria-hidden="true"></i><span>Menú</span>
+      </button>
       <div class="topbar-user">
         <div class="avatar">{{ usuario?.nombre?.charAt(0) }}</div>
         <div class="topbar-user-label">

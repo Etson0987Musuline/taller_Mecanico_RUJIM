@@ -15,6 +15,9 @@
   --ui-shadow: 0 8px 30px rgb(0 0 0 / 16%);
 }
 body { background: var(--ui-page); color: var(--ui-text); }
+app-root:has(> app-dashboard) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+app-root:has(> app-dashboard) > app-dashboard { display: block; flex: 1; min-height: 0; }
+app-root:has(> app-dashboard) > .appearance-bar { flex-shrink: 0; }
 .appearance-bar { background: var(--ui-surface); border-bottom: 1px solid var(--ui-border); padding: 6px 20px; color: var(--ui-text); }
 .appearance-caption { display: flex; align-items: center; gap: 10px; font-size: .74rem; font-weight: 700; letter-spacing: .05em; }
 .appearance-description { color: var(--ui-muted); font-weight: 400; letter-spacing: 0; }

@@ -13,6 +13,7 @@
 
       <!-- Acciones de cabecera -->
       <div class="d-flex align-items-center gap-2 ms-auto">
+        <a href="#catalogo-servicios" class="btn btn-outline-light btn-sm">Servicios</a>
         <!-- Botón Acceso Personal -->
         <a routerLink="/login" class="btn btn-outline-light btn-sm d-inline-flex align-items-center gap-1 nav-login-btn">
           <i class="bi bi-box-arrow-in-right"></i>
@@ -62,21 +63,21 @@
               <button
                 type="button"
                 class="search-tab-btn"
-                [class.active]="tipoBusqueda === 'placa'"
+                [class.active]="tipoBusqueda === 'placa'" [attr.aria-pressed]="tipoBusqueda === 'placa'"
                 (click)="setTipoBusqueda('placa')">
                 <i class="bi bi-card-heading me-1"></i>Por Placa
               </button>
               <button
                 type="button"
                 class="search-tab-btn"
-                [class.active]="tipoBusqueda === 'dni'"
+                [class.active]="tipoBusqueda === 'dni'" [attr.aria-pressed]="tipoBusqueda === 'dni'"
                 (click)="setTipoBusqueda('dni')">
                 <i class="bi bi-person-vcard me-1"></i>Por DNI
               </button>
               <button
                 type="button"
                 class="search-tab-btn"
-                [class.active]="tipoBusqueda === 'nombre'"
+                [class.active]="tipoBusqueda === 'nombre'" [attr.aria-pressed]="tipoBusqueda === 'nombre'"
                 (click)="setTipoBusqueda('nombre')">
                 <i class="bi bi-person me-1"></i>Por Nombre
               </button>
@@ -429,7 +430,13 @@
       }
 
       <!-- Lista de Servicios Dinámicos -->
-      @if (!cargandoServicios && serviciosFiltrados.length > 0) {
+      @if (errorServicios && !cargandoServicios) {
+        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+          <span>{{ errorServicios }}</span>
+          <button type="button" class="btn btn-sm btn-outline-dark" (click)="cargarServicios()">Reintentar</button>
+        </div>
+      }
+      @if (!cargandoServicios && !errorServicios && serviciosFiltrados.length > 0) {
         <div class="row g-4">
           @for (srv of serviciosFiltrados; track srv.id) {
             <div class="col-md-6 col-lg-4">
@@ -511,7 +518,7 @@
       }
 
       <!-- Sin resultados -->
-      @if (!cargandoServicios && serviciosFiltrados.length === 0) {
+      @if (!cargandoServicios && !errorServicios && serviciosFiltrados.length === 0) {
         <div class="text-center py-5 empty-search-state">
           <div class="empty-icon-circle mx-auto mb-3">
             <i class="bi bi-tools text-secondary"></i>

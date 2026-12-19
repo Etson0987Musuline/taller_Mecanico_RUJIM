@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectorRef, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,6 +7,7 @@ import { ServiciosService } from '../../core/services/servicios.service';
 import { RolService } from '../../core/services/rol.service';
 import { WhatsappWidgetComponent } from '../../shared/components/whatsapp-widget/whatsapp-widget';
 import { BrandingService } from '../../core/services/branding.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-consulta-publica',
@@ -15,7 +16,7 @@ import { BrandingService } from '../../core/services/branding.service';
   templateUrl: './consulta-publica.html',
   styleUrl: './consulta-publica.css'
 })
-export class ConsultaPublicaComponent implements OnInit {
+export class ConsultaPublicaComponent implements OnInit, OnDestroy {
   readonly branding = inject(BrandingService);
   busqueda = '';
   tipoBusqueda: 'placa' | 'dni' | 'nombre' = 'placa';
@@ -23,6 +24,7 @@ export class ConsultaPublicaComponent implements OnInit {
   buscando = false;
   buscado = false;
   error = '';
+  private consultaActual?: Subscription;
 
   // Configuración WhatsApp Oficial y Ubicación
   whatsappPrincipal: string = '51972865276';
@@ -104,6 +106,7 @@ export class ConsultaPublicaComponent implements OnInit {
   servicios: any[] = [];
   serviciosFiltrados: any[] = [];
   cargandoServicios = false;
+  errorServicios = '';
   filtroCategoria = 'todas';
   filtroEstadoAdmin: 'todos' | 'activos' | 'inactivos' = 'activos';
   guardandoEstadoId: number | null = null;
@@ -140,6 +143,7 @@ export class ConsultaPublicaComponent implements OnInit {
 
   cargarServicios(): void {
     this.cargandoServicios = true;
+    this.errorServicios = '';
     const esAdmin = this.rol.isAdmin();
 
     const req$ = esAdmin ? this.serviciosService.getAll() : this.serviciosService.getPublicos();
@@ -153,6 +157,7 @@ export class ConsultaPublicaComponent implements OnInit {
       },
       error: () => {
         this.cargandoServicios = false;
+        this.errorServicios = 'No se pudo cargar el catálogo de servicios. Inténtalo nuevamente.';
         this.cdr.detectChanges();
       }
     });
@@ -271,7 +276,7 @@ export class ConsultaPublicaComponent implements OnInit {
       obs = this.seguimiento.consultarPorNombre(query);
     }
 
-    obs.subscribe({
+    this.consultaActual = obs.subscribe({
       next: (data) => {
         this.resultados = data;
         this.buscando = false;
@@ -290,10 +295,17 @@ export class ConsultaPublicaComponent implements OnInit {
   }
 
   setTipoBusqueda(tipo: 'placa' | 'dni' | 'nombre'): void {
+    if (this.tipoBusqueda === tipo) return;
+    this.consultaActual?.unsubscribe();
     this.tipoBusqueda = tipo;
     this.busqueda = '';
     this.error = '';
+    this.resultados = [];
+    this.buscando = false;
+    this.buscado = false;
   }
+
+  ngOnDestroy(): void { this.consultaActual?.unsubscribe(); }
 
   getEstado(estado: string) {
     return this.estadoConfig[estado] || {

@@ -10,6 +10,7 @@ import { environment } from '../../../../environments/environment';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import { escaparHtml } from '../../../core/utils/html-seguro';
+import { Observable, finalize, tap } from 'rxjs';
 
 @Component({
   selector: 'app-home',
@@ -82,23 +83,33 @@ export class HomeComponent implements OnInit {
   }
 
   refrescarTodo() {
+    if (this.refrescando) return;
     this.refrescando = true;
     this.fechaActual = new Date();
-    this.cargar();
-    this.cargarListos();
-    this.cargarStockCritico();
-    this.cargarProductos();
-    this.cargarReportePeriodo();
-    setTimeout(() => {
+    let pendientes = 5;
+    let fallos = 0;
+    const finalizar = (ok: boolean) => {
+      if (!ok) fallos++;
+      if (--pendientes > 0) return;
       this.refrescando = false;
-      this.mostrarToast('Datos actualizados');
+      this.mostrarToast(fallos ? 'Algunos datos no se pudieron actualizar. Intenta nuevamente.' : 'Datos actualizados');
       this.cdr.detectChanges();
-    }, 600);
+    };
+    this.cargar(finalizar);
+    this.cargarListos(finalizar);
+    this.cargarStockCritico(finalizar);
+    this.cargarProductos(finalizar);
+    this.cargarReportePeriodo(finalizar);
   }
 
-  cargar() {
+  private observarCarga<T>(peticion: Observable<T>, finalizar?: (ok: boolean) => void): Observable<T> {
+    let recibida = false;
+    return peticion.pipe(tap(() => { recibida = true; }), finalize(() => finalizar?.(recibida)));
+  }
+
+  cargar(finalizar?: (ok: boolean) => void) {
     this.cargando = true;
-    this.ordenesService.getEstadisticas().subscribe({
+    this.observarCarga(this.ordenesService.getEstadisticas(), finalizar).subscribe({
       next: (data) => {
         this.stats = data;
         this.cargando = false;
@@ -112,7 +123,7 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  cargarReportePeriodo() {
+  cargarReportePeriodo(finalizar?: (ok: boolean) => void) {
     this.cargandoReporte = true;
     this.errorReporte = '';
     const params: Record<string, string> = { periodo: this.periodoReporte };
@@ -121,7 +132,7 @@ export class HomeComponent implements OnInit {
       params['desde'] = this.fechaReporteDesde;
       params['hasta'] = this.fechaReporteHasta;
     }
-    this.http.get<any>(`${environment.apiUrl}/ordenes/reporte-periodo`, { params }).subscribe({
+    this.observarCarga(this.http.get<any>(`${environment.apiUrl}/ordenes/reporte-periodo`, { params }), finalizar).subscribe({
       next: data => {
         this.reportePeriodo = data;
         this.cargandoReporte = false;
@@ -223,9 +234,9 @@ export class HomeComponent implements OnInit {
     setTimeout(() => { if (iframe.isConnected) imprimir(); }, 500);
   }
 
-  cargarListos() {
+  cargarListos(finalizar?: (ok: boolean) => void) {
     this.cargandoPrioridades = true;
-    this.ordenesService.getAll().subscribe({
+    this.observarCarga(this.ordenesService.getAll(), finalizar).subscribe({
       next: (data) => {
         const ordenes = data || [];
         const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -241,8 +252,8 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  cargarStockCritico() {
-    this.http.get<any[]>(`${environment.apiUrl}/repuestos/stock-bajo`).subscribe({
+  cargarStockCritico(finalizar?: (ok: boolean) => void) {
+    this.observarCarga(this.http.get<any[]>(`${environment.apiUrl}/repuestos/stock-bajo`), finalizar).subscribe({
       next: (data) => {
         this.repuestosCriticos = (data || []).slice(0, 6);
         this.cdr.detectChanges();
@@ -251,9 +262,9 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  cargarProductos() {
+  cargarProductos(finalizar?: (ok: boolean) => void) {
     this.cargandoProductos = true;
-    this.http.get<any[]>(`${environment.apiUrl}/repuestos`).subscribe({
+    this.observarCarga(this.http.get<any[]>(`${environment.apiUrl}/repuestos`), finalizar).subscribe({
       next: (data) => {
         this.productos = (data || []).filter(p => p.activo !== false);
 
