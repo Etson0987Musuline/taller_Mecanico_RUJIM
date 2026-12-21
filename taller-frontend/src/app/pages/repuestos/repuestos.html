@@ -369,8 +369,8 @@
             <button class="btn btn-sm btn-outline-dark mb-1" (click)="imprimirEtiqueta(r)" [disabled]="!r.codigo_barra" title="Imprimir etiqueta con código y descripción">
               <i class="bi bi-upc-scan"></i> Etiqueta
             </button>
-            <button *ngIf="esAdmin" class="btn btn-sm btn-outline-primary mb-1" (click)="abrirUbicaciones(r)" title="Distribuir cantidades entre tienda y almacén">
-              <i class="bi bi-geo-alt"></i> Ubicaciones
+            <button *ngIf="esAdmin" class="btn btn-sm btn-outline-primary mb-1" (click)="abrirUbicaciones(r)" title="Editar cantidades por ubicación">
+              <i class="bi bi-geo-alt"></i> Cantidad y ubicación
             </button>
             <!-- Solo admin -->
             <div *ngIf="esAdmin"
@@ -508,7 +508,7 @@
       <div class="px-2 small" *ngFor="let u of r.ubicaciones_stock || []">{{ textoUbicacion(u) }} · {{ u.cantidad }} uds.</div>
       <div class="px-2 py-1 d-flex gap-1 flex-wrap">
         <button class="btn btn-sm btn-outline-dark" (click)="imprimirEtiqueta(r)" [disabled]="!r.codigo_barra">Etiqueta</button>
-        <button *ngIf="esAdmin" class="btn btn-sm btn-outline-primary" (click)="abrirUbicaciones(r)">Ubicaciones</button>
+        <button *ngIf="esAdmin" class="btn btn-sm btn-outline-primary" (click)="abrirUbicaciones(r)">Cantidad y ubicación</button>
       </div>
       <!-- Acciones -->
       <div *ngIf="esAdmin"
@@ -558,9 +558,14 @@
       <h5 class="modal-title fw-bold">
         <i class="bi bi-box-seam me-2"></i>{{ modoEdicion ? 'Editar' : 'Nuevo' }} repuesto
       </h5>
-      <button class="btn-close" (click)="cerrarModal()"></button>
+      <button class="btn-close" aria-label="Cerrar" (click)="cerrarModal()" [disabled]="guardando"></button>
     </div>
     <div class="modal-body">
+      <div *ngIf="errorFormulario" class="alert alert-warning py-2" role="alert">
+        {{ errorFormulario }}
+        <button *ngIf="modoEdicion" type="button" class="btn btn-sm btn-outline-secondary ms-1"
+                (click)="recargarExistencias()" [disabled]="guardando || recargandoExistencias">Recargar existencias</button>
+      </div>
       <div class="imagen-upload mb-3" (click)="abrirSelectorImagen()">
         <img *ngIf="imagenPreview" [src]="imagenPreview" alt="Preview">
         <div *ngIf="!imagenPreview" class="imagen-placeholder">
@@ -605,13 +610,25 @@
           <input class="form-control" [(ngModel)]="repuestoForm.unidad_medida" placeholder="UND, PAR, KIT...">
         </div>
         <div class="col-4">
-          <label class="form-label small fw-semibold">Existencias</label>
-          <input class="form-control" type="number" min="0" step="1" [(ngModel)]="repuestoForm.stock" [readonly]="modoEdicion">
-          <small class="text-muted">{{ modoEdicion ? 'Ajusta cantidades desde Ubicaciones.' : 'Las unidades ingresan como Sin ubicar.' }}</small>
+          <label for="stock-repuesto" class="form-label small fw-semibold">Existencias totales</label>
+          <input id="stock-repuesto" class="form-control" type="number" min="0" max="100000000" step="1"
+                 [(ngModel)]="repuestoForm.stock" [disabled]="guardando">
+          <small class="text-muted">{{ modoEdicion ? 'Edita la cantidad y pulsa Guardar.' : 'Las unidades ingresan como Sin ubicar.' }}</small>
           <button *ngIf="esAdmin && modoEdicion" type="button" class="btn btn-sm btn-outline-primary mt-2 w-100"
-                  (click)="abrirUbicaciones(repuestoForm)">
-            <i class="bi bi-geo-alt me-1"></i>Editar ubicación y existencias
+                  (click)="abrirUbicaciones(repuestoForm)" [disabled]="guardando">
+            <i class="bi bi-geo-alt me-1"></i>Editar distribución
           </button>
+        </div>
+        <div *ngIf="modoEdicion && stockModificado && opcionesUbicacionAjuste.length > 1" class="col-12">
+          <label for="ubicacion-ajuste" class="form-label small fw-semibold">Ubicación del ajuste</label>
+          <select id="ubicacion-ajuste" class="form-select" [(ngModel)]="indiceAjuste" [disabled]="guardando">
+            <option [ngValue]="null">Selecciona dónde ajustar</option>
+            <option *ngFor="let u of opcionesUbicacionAjuste; let i = index" [ngValue]="i">{{ textoUbicacion(u) }} · {{ u.cantidad }} unidades</option>
+          </select>
+          <small class="text-muted">La diferencia se sumará o descontará de la ubicación elegida.</small>
+        </div>
+        <div *ngIf="modoEdicion && stockModificado && opcionesUbicacionAjuste.length === 1" class="col-12 small text-muted">
+          El ajuste se aplicará en {{ textoUbicacion(opcionesUbicacionAjuste[0]) }}.
         </div>
         <div class="col-4">
           <label class="form-label small fw-semibold">Existencias mínimas</label>
@@ -676,7 +693,7 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+      <button class="btn btn-secondary" (click)="cerrarModal()" [disabled]="guardando">Cancelar</button>
       <button class="btn btn-warning fw-semibold" (click)="guardar()" [disabled]="guardando">
         <span *ngIf="guardando" class="spinner-border spinner-border-sm me-1"></span>
         {{ guardando ? 'Guardando...' : 'Guardar' }}
@@ -736,8 +753,8 @@
 </div>
 
 <!-- Cantidades físicas del producto -->
-<div *ngIf="ubicacionProducto" class="modal-backdrop-custom"></div>
-<div *ngIf="ubicacionProducto" class="modal-custom" role="dialog" aria-modal="true" aria-label="Ubicaciones del repuesto">
+<div *ngIf="ubicacionProducto" class="modal-backdrop-custom ubicaciones-fondo"></div>
+<div *ngIf="ubicacionProducto" class="modal-custom ubicaciones-dialogo" role="dialog" aria-modal="true" aria-label="Ubicaciones del repuesto">
   <div class="modal-dialog-custom" style="max-width:850px">
     <div class="modal-header">
       <h5 class="mb-0">Ubicaciones · {{ ubicacionProducto.nombre }}</h5>

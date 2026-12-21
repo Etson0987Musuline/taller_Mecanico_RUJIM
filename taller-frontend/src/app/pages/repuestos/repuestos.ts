@@ -7,12 +7,13 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, exhaustMap, of, timer, Subscription } from 'rxjs';
+import { catchError, exhaustMap, firstValueFrom, of, timer, Subscription } from 'rxjs';
 import { RolService } from '../../core/services/rol.service';
 import { environment } from '../../../environments/environment';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import { coincideRepuesto } from '../../core/utils/busqueda-repuestos';
+import { prepararAjusteStock } from '../../core/utils/ajuste-stock-repuesto';
 
 interface SugerenciaWeb {
   titulo: string;
@@ -49,12 +50,60 @@ export class RepuestosComponent implements OnInit {
   guardandoUbicaciones = false;
   errorUbicaciones = '';
   textoUbicacion = textoUbicacion;
+  stockOriginal = 0;
+  ubicacionesEdicionAnterior: UbicacionRepuesto[] | null = null;
+  indiceAjuste: number | null = null;
+  errorFormulario = '';
+  recargandoExistencias = false;
+
+  get opcionesUbicacionAjuste(): UbicacionRepuesto[] {
+    return this.ubicacionesEdicionAnterior?.length ? this.ubicacionesEdicionAnterior :
+      [{ zona: 'sin_ubicar', estante: '', posicion: '', cantidad: this.stockOriginal }];
+  }
+  get stockModificado(): boolean { return Number(this.repuestoForm.stock) !== this.stockOriginal; }
+
+  private capturarExistencias(r: any): void {
+    this.stockOriginal = Number(r.stock) || 0;
+    this.ubicacionesEdicionAnterior = Array.isArray(r.ubicaciones_stock) ? structuredClone(r.ubicaciones_stock) : null;
+    this.indiceAjuste = this.opcionesUbicacionAjuste.length === 1 ? 0 : null;
+  }
+
+  private aplicarExistencias(r: any, datos: any): void {
+    const cambios = { stock: datos.stock, ubicaciones_stock: datos.ubicaciones_stock };
+    Object.assign(r, cambios);
+    const listado = this.repuestos.find(p => String(p.id) === String(r.id));
+    if (listado) Object.assign(listado, cambios);
+    if (this.modoEdicion && String(this.repuestoForm.id) === String(r.id)) {
+      Object.assign(this.repuestoForm, cambios);
+      this.capturarExistencias(this.repuestoForm);
+    }
+  }
+
+  async recargarExistencias(): Promise<void> {
+    if (this.recargandoExistencias || !this.repuestoForm.id) return;
+    this.recargandoExistencias = true;
+    try {
+      const productos = await firstValueFrom(this.http.get<any[]>(this.url));
+      const actual = productos.find(p => String(p.id) === String(this.repuestoForm.id));
+      if (!actual) throw new Error('El repuesto ya no está disponible.');
+      this.aplicarExistencias(this.repuestoForm, actual);
+      this.errorFormulario = '';
+    } catch (err: any) {
+      this.errorFormulario = err.error?.mensaje || err.message || 'No se pudieron recargar las existencias.';
+    } finally { this.recargandoExistencias = false; this.cdr.detectChanges(); }
+  }
 
   get totalUbicaciones() { return this.ubicacionesForm.reduce((n, u) => n + Number(u.cantidad || 0), 0); }
   abrirUbicaciones(r: any) {
     if (!Array.isArray(r.ubicaciones_stock)) { alert('Falta aplicar la actualización de ubicaciones en la base de datos.'); return; }
+    let borrador: UbicacionRepuesto[] = r.ubicaciones_stock;
+    if (r === this.repuestoForm && this.modoEdicion) {
+      const ajuste = prepararAjusteStock(this.stockOriginal, r.stock, this.ubicacionesEdicionAnterior, this.indiceAjuste);
+      if (ajuste.tipo === 'error') { this.errorFormulario = ajuste.mensaje; return; }
+      if (ajuste.tipo === 'ajuste') borrador = ajuste.ubicaciones;
+    }
     this.ubicacionProducto = r;
-    this.ubicacionesForm = structuredClone(r.ubicaciones_stock);
+    this.ubicacionesForm = structuredClone(borrador);
     this.ubicacionesAnterior = structuredClone(r.ubicaciones_stock);
     this.errorUbicaciones = '';
   }
@@ -77,7 +126,8 @@ export class RepuestosComponent implements OnInit {
     this.guardandoUbicaciones = true;
     this.http.put<any>(`${this.url}/${this.ubicacionProducto.id}/ubicaciones`, { ubicaciones, anterior: this.ubicacionesAnterior }).subscribe({
       next: data => {
-        Object.assign(this.ubicacionProducto, data);
+        this.aplicarExistencias(this.ubicacionProducto, data);
+        this.errorFormulario = '';
         this.guardandoUbicaciones = false; this.ubicacionProducto = null;
         this.cdr.detectChanges(); this.cargar();
       },
@@ -267,6 +317,7 @@ export class RepuestosComponent implements OnInit {
   }
 
   cerrarModal() {
+    if (this.guardando) return;
     this.ngZone.run(() => {
       this.mostrarModal = false;
       this.cdr.detectChanges();
@@ -275,6 +326,7 @@ export class RepuestosComponent implements OnInit {
 
   // ── CRUD ──
   nuevo() {
+    this.errorFormulario = '';
     this.repuestoForm  = { stock: 0, stock_minimo: 5, moneda: 'PEN' };
     this.modoEdicion   = false;
     this.imagenPreview = null;
@@ -283,19 +335,29 @@ export class RepuestosComponent implements OnInit {
   }
 
   editar(r: any) {
+    this.errorFormulario = '';
     this.repuestoForm  = { ...r };
     this.modoEdicion   = true;
+    this.capturarExistencias(r);
     this.imagenPreview = r.imagen ? this.getImagenUrl(r.imagen) : null;
     this.archivoImagen = null;
     this.abrirModal();
   }
 
-  guardar() {
-    if (!this.repuestoForm.nombre) { alert('El nombre es obligatorio'); return; }
+  async guardar(): Promise<void> {
+    if (this.guardando) return;
+    this.errorFormulario = '';
+    if (!this.repuestoForm.nombre) { this.errorFormulario = 'El nombre es obligatorio.'; return; }
+    const ajuste = this.modoEdicion
+      ? prepararAjusteStock(this.stockOriginal, this.repuestoForm.stock, this.ubicacionesEdicionAnterior, this.indiceAjuste)
+      : { tipo: 'sin_cambio' as const };
+    if (ajuste.tipo === 'error') { this.errorFormulario = ajuste.mensaje; return; }
     this.guardando = true;
+    let stockGuardado = false;
 
     const formData = new FormData();
     Object.keys(this.repuestoForm).forEach(key => {
+      if (this.modoEdicion && (key === 'stock' || key === 'ubicaciones_stock')) return;
       if (this.repuestoForm[key] !== null && this.repuestoForm[key] !== undefined) {
         formData.append(key, this.repuestoForm[key]);
       }
@@ -303,28 +365,27 @@ export class RepuestosComponent implements OnInit {
     if (this.archivoImagen) formData.append('imagen', this.archivoImagen);
     if (this.repuestoForm.imagen) formData.append('imagen_actual', this.repuestoForm.imagen);
 
-    const op = this.modoEdicion
-      ? this.http.put(`${this.url}/${this.repuestoForm.id}`, formData)
-      : this.http.post(this.url, formData);
-
-    op.subscribe({
-      next: () => {
-        this.ngZone.run(() => {
-          this.guardando    = false;
-          this.mostrarModal = false;
-          this.cdr.detectChanges();
-          // Esperar al siguiente ciclo para cargar
-          Promise.resolve().then(() => this.cargar());
-        });
-      },
-      error: (err) => {
-        this.ngZone.run(() => {
-          this.guardando = false;
-          alert(err.error?.mensaje || 'Error al guardar');
-          this.cdr.detectChanges();
-        });
+    try {
+      if (ajuste.tipo === 'ajuste') {
+        const datos = await firstValueFrom(this.http.put<any>(`${this.url}/${this.repuestoForm.id}/ubicaciones`, {
+          ubicaciones: ajuste.ubicaciones, anterior: this.ubicacionesEdicionAnterior,
+        }));
+        this.aplicarExistencias(this.repuestoForm, datos);
+        stockGuardado = true;
       }
-    });
+      await firstValueFrom(this.modoEdicion
+        ? this.http.put(`${this.url}/${this.repuestoForm.id}`, formData)
+        : this.http.post(this.url, formData));
+      this.mostrarModal = false;
+      this.cargar();
+    } catch (err: any) {
+      const mensaje = err.error?.mensaje || 'No se pudo guardar el repuesto.';
+      this.errorFormulario = stockGuardado ? `Las existencias se actualizaron. Los demás datos siguen pendientes. ${mensaje}` : mensaje;
+      if (stockGuardado) this.cargar();
+    } finally {
+      this.guardando = false;
+      this.cdr.detectChanges();
+    }
   }
 
   // ── Selección grupal ──
