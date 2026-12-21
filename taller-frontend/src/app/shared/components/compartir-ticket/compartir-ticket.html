@@ -1,0 +1,40 @@
+<dialog #dialogo class="ticket-dialogo" aria-labelledby="titulo-ticket" (close)="alCerrar()">
+  <header class="d-flex align-items-start justify-content-between gap-3 mb-3">
+    <div>
+      <h2 id="titulo-ticket" class="h5 fw-bold mb-1"><i class="bi bi-file-earmark-pdf text-danger me-2"></i>Compartir ticket PDF</h2>
+      <p class="text-muted small mb-0">Venta {{ ticket.numero }}</p>
+    </div>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarDialogo()"></button>
+  </header>
+
+  <p *ngIf="preparando()" role="status" class="text-muted small">Preparando el PDF…</p>
+  <div *ngIf="error()" class="alert alert-danger py-2" role="alert">
+    {{ error() }} <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="preparar()">Reintentar</button>
+  </div>
+  <ng-container *ngIf="archivo()">
+    <section *ngIf="permiteCompartir()" class="mb-4">
+      <h3 class="h6 fw-bold">Compartir desde el dispositivo</h3>
+      <p class="small text-muted">Elige WhatsApp y luego el chat del cliente en la ventana de compartir.</p>
+      <button type="button" class="btn btn-success" (click)="compartirArchivo()">
+        <i class="bi bi-share me-1"></i>Compartir archivo PDF
+      </button>
+    </section>
+    <section>
+      <h3 class="h6 fw-bold">Adjuntar al chat de WhatsApp</h3>
+      <p class="small text-muted">Descarga el PDF, abre el chat del cliente y adjunta el archivo como documento.</p>
+      <label for="ticket-telefono" class="form-label small fw-semibold">Teléfono del cliente</label>
+      <input id="ticket-telefono" class="form-control mb-3" type="tel" inputmode="tel" autocomplete="tel"
+             [(ngModel)]="telefono" placeholder="Ej.: 987 654 321">
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-secondary" (click)="descargar()">
+          <i class="bi bi-download me-1"></i>Descargar PDF
+        </button>
+        <a *ngIf="enlaceWhatsApp as enlace" class="btn btn-outline-success" [href]="enlace" target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-whatsapp me-1"></i>Abrir chat
+        </a>
+      </div>
+      <small *ngIf="telefono.trim() && !enlaceWhatsApp" class="text-danger d-block mt-2">Revisa el número de teléfono.</small>
+    </section>
+  </ng-container>
+  <p *ngIf="aviso()" role="status" class="alert alert-info py-2 mt-3 mb-0 small">{{ aviso() }}</p>
+</dialog>

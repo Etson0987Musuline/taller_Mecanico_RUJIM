@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.spec.json",
+  "include": [
+    "src/app/core/utils/ticket-venta-pdf.spec.ts",
+    "src/app/pages/ux-flows.spec.ts",
+    "src/app/pages/paneles-formularios.spec.ts",
+    "src/app/pages/clientes/clientes.spec.ts",
+    "src/app/pages/consulta-publica/consulta-publica.spec.ts",
+    "src/app/pages/dashboard/dashboard.spec.ts",
+    "src/app/pages/ordenes/ordenes.spec.ts",
+    "src/app/pages/repuestos/repuestos.spec.ts",
+    "src/app/pages/programa/programa.spec.ts",
+    "src/app/shared/components/compartir-ticket/compartir-ticket.spec.ts",
+    "src/app/shared/components/whatsapp-cliente/**/*.spec.ts",
+    "src/**/*.d.ts"
+  ]
+}

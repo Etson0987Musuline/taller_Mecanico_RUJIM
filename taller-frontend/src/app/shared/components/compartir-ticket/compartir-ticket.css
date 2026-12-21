@@ -1,0 +1,2 @@
+.ticket-dialogo { width: min(470px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 24px; border: 0; border-radius: 16px; background: var(--ui-surface, #fff); color: var(--ui-text, #172435); overflow: auto; }
+.ticket-dialogo::backdrop { background: rgba(15, 23, 42, .6); }

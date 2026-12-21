@@ -11,13 +11,14 @@ import { environment } from '../../../environments/environment';
 import { buscarRepuestos } from '../../core/utils/busqueda-repuestos';
 import { escaparHtml } from '../../core/utils/html-seguro';
 import { imprimirDocumento } from '../../core/utils/imprimir-documento';
-import { normalizarTelefonoWhatsApp } from '../../shared/components/whatsapp-cliente/whatsapp-cliente';
+import { CompartirTicketComponent } from '../../shared/components/compartir-ticket/compartir-ticket';
+import { crearDatosTicket, TicketVenta } from '../../core/utils/ticket-venta-pdf';
 import { timeout } from 'rxjs';
 
 @Component({
   selector: 'app-ventas',
   standalone: true,
-  imports: [EsqueletoCargaComponent, UbicacionSalidaComponent, CommonModule, FormsModule],
+  imports: [EsqueletoCargaComponent, UbicacionSalidaComponent, CompartirTicketComponent, CommonModule, FormsModule],
   templateUrl: './ventas.html',
   styleUrl: './ventas.css'
 })
@@ -73,7 +74,11 @@ export class VentasComponent implements OnInit {
   cargandoHistorial = false;
   ventaDetalle:     any   = null;
   mostrarDetalle    = false;
-  telefonoHistorial = '';
+  ticketParaCompartir: TicketVenta | null = null;
+  telefonoParaTicket = '';
+  errorHistorial = '';
+  errorDetalle = '';
+  detalleCargando = false;
 
   private urlBase = environment.apiUrl.replace('/api', '');
   private urlRep  = `${environment.apiUrl}/repuestos`;
@@ -403,34 +408,11 @@ export class VentasComponent implements OnInit {
     });
   }
 
-  get enlaceWhatsAppBoleta(): string | null {
-    const venta = this.ventaExitosa;
-    const telefono = normalizarTelefonoWhatsApp(this.clienteTelefono);
-    if (!venta || !telefono) return null;
-    const fecha = new Date(venta.fecha).toLocaleString('es-PE');
-    const detalle = (venta.items || []).map((item: any) => {
-      const precio = Math.max(0, Number(item.precio_unitario) - (Number(item.descuento) || 0));
-      return `• ${item.cantidad} x ${item.nombre}: S/ ${(precio * Number(item.cantidad)).toFixed(2)}`;
-    }).join('\n');
-    const mensaje = [
-      `Hola ${venta.cliente || 'cliente'}, gracias por tu compra en Taller RUJIM.`,
-      `Comprobante: ${venta.numero || 'venta'}`,
-      `Fecha: ${fecha}`,
-      '',
-      'Detalle:',
-      detalle,
-      '',
-      `Subtotal: S/ ${Number(venta.subtotal || 0).toFixed(2)}`,
-      `${venta.incluye_igv ? 'IGV (18%)' : 'IGV no aplicado'}: S/ ${Number(venta.igv || 0).toFixed(2)}`,
-      `TOTAL: S/ ${Number(venta.total || 0).toFixed(2)}`,
-      '',
-      '¡Gracias por confiar en nosotros!'
-    ].join('\n');
-    return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
-  }
-
-  get telefonoBoletaInvalido(): boolean {
-    return Boolean(this.ventaExitosa && this.clienteTelefono.trim() && !normalizarTelefonoWhatsApp(this.clienteTelefono));
+  abrirTicket(origen: 'actual' | 'historial'): void {
+    const venta = origen === 'actual' ? this.ventaExitosa : this.ventaDetalle;
+    if (!venta) return;
+    this.telefonoParaTicket = origen === 'actual' ? this.clienteTelefono : '';
+    this.ticketParaCompartir = crearDatosTicket(venta, origen);
   }
 
   imprimirBoleta() {
@@ -504,6 +486,7 @@ export class VentasComponent implements OnInit {
   // ── Historial ──
   cargarHistorial() {
     this.cargandoHistorial = true;
+    this.errorHistorial = '';
     this.ventasService.getAll().subscribe({
       next: (data) => {
         this.ventas            = data;
@@ -511,7 +494,11 @@ export class VentasComponent implements OnInit {
         this.cargandoHistorial = false;
         this.cdr.detectChanges();
       },
-      error: () => { this.cargandoHistorial = false; this.cdr.detectChanges(); }
+      error: () => {
+        this.cargandoHistorial = false;
+        this.errorHistorial = 'No se pudo cargar el historial de ventas.';
+        this.cdr.detectChanges();
+      }
     });
   }
 
@@ -529,52 +516,25 @@ export class VentasComponent implements OnInit {
     if (v === 'historial') this.cargarHistorial();
   }
 
-  verDetalle(venta: any) {
-    this.telefonoHistorial = '';
+  verDetalle(venta: any, compartir = false) {
+    if (this.detalleCargando) return;
+    this.errorDetalle = '';
+    this.detalleCargando = true;
     this.ventaDetalle = null;
     this.ventasService.getById(venta.id).subscribe({
       next: (data) => {
         this.ventaDetalle   = data;
         this.mostrarDetalle = true;
+        this.detalleCargando = false;
+        if (compartir) this.abrirTicket('historial');
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.detalleCargando = false;
+        this.errorDetalle = 'No se pudo abrir el detalle de la venta. Inténtalo nuevamente.';
         this.cdr.detectChanges();
       }
     });
-  }
-
-  get enlaceWhatsAppHistorial(): string | null {
-    const venta = this.ventaDetalle;
-    const telefono = normalizarTelefonoWhatsApp(this.telefonoHistorial);
-    if (!venta || !telefono) return null;
-    const detalle = (venta.detalle || []).map((item: any) => {
-      const cantidad = Number(item.cantidad) || 0;
-      const importe = Number(item.subtotal ?? ((Number(item.precio_unitario) - (Number(item.descuento) || 0)) * cantidad));
-      return `• ${cantidad} x ${item.producto || 'Producto'}: S/ ${importe.toFixed(2)}`;
-    }).join('\n');
-    const subtotal = Number(venta.subtotal ?? 0);
-    const igv = Number(venta.igv ?? 0);
-    const total = Number(venta.total ?? subtotal + igv);
-    const incluyeIgv = venta.incluye_igv ?? igv > 0;
-    const fecha = new Date(venta.created_at).toLocaleString('es-PE');
-    const mensaje = [
-      'PROFORMA DE VENTA · TALLER RUJIM',
-      `N.º ${venta.numero || '—'}`,
-      `Cliente: ${venta.cliente_nombre || 'Cliente general'}`,
-      `Fecha: ${fecha}`,
-      '',
-      'Detalle:',
-      detalle || 'Sin detalle de productos',
-      '',
-      `Subtotal: S/ ${subtotal.toFixed(2)}`,
-      `${incluyeIgv ? 'IGV (18%)' : 'IGV no aplicado'}: S/ ${igv.toFixed(2)}`,
-      `TOTAL: S/ ${total.toFixed(2)}`,
-      '',
-      'Este mensaje contiene el detalle referencial de la venta.'
-    ].join('\n');
-    return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
-  }
-
-  get telefonoHistorialInvalido(): boolean {
-    return Boolean(this.telefonoHistorial.trim() && !normalizarTelefonoWhatsApp(this.telefonoHistorial));
   }
 }
 
