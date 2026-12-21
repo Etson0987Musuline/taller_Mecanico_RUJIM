@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { Component, ChangeDetectorRef, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-consulta-publica',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, WhatsappWidgetComponent],
+  imports: [EsqueletoCargaComponent, CommonModule, FormsModule, RouterLink, WhatsappWidgetComponent],
   templateUrl: './consulta-publica.html',
   styleUrl: './consulta-publica.css'
 })

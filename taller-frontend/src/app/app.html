@@ -7,4 +7,9 @@
     </div>
   </div>
 </div>
+@if (navegando()) {
+  <div class="carga-navegacion">
+    <app-esqueleto-carga tipo="panel" [cantidad]="3" etiqueta="Abriendo pantalla"></app-esqueleto-carga>
+  </div>
+}
 <router-outlet />

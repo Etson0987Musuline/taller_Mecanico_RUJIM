@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { Component, ChangeDetectorRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,7 +11,7 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 @Component({
-  selector: 'app-cotizaciones', standalone: true, imports: [UbicacionSalidaComponent, CommonModule, FormsModule, RouterLink],
+  selector: 'app-cotizaciones', standalone: true, imports: [EsqueletoCargaComponent, UbicacionSalidaComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './cotizaciones.html', styleUrl: './cotizaciones.css'
 })
 export class CotizacionesComponent implements OnInit {

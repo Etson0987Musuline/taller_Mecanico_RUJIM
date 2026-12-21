@@ -1,22 +1,27 @@
-import { Component, DestroyRef, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NavigationEnd, RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { RolService } from '../../core/services/rol.service';
 import { BrandingService } from '../../core/services/branding.service';
+import { ConfiguracionMarcaComponent } from '../configuracion-marca/configuracion-marca';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ConfiguracionMarcaComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
-export class DashboardComponent {
+export class DashboardComponent implements AfterViewInit {
   menuAbierto = true;
   menuMovil = false;
+  mostrarLogo = false;
+  @ViewChild(ConfiguracionMarcaComponent) private configuracionLogo?: ConfiguracionMarcaComponent;
+  @ViewChild('dialogoLogo', { static: true }) private dialogoLogo!: ElementRef<HTMLDialogElement>;
+  private readonly ruta = inject(ActivatedRoute);
   @ViewChild('abrirMovil') private abrirMovil?: ElementRef<HTMLButtonElement>;
   @ViewChild('cerrarMovil') private cerrarMovil?: ElementRef<HTMLButtonElement>;
   private readonly destroyRef = inject(DestroyRef);
@@ -34,7 +39,6 @@ export class DashboardComponent {
     { path: 'ventas',    label: 'Ventas',      icono: 'bi-cart-fill' },
     { path: 'facturas',  label: 'Facturación', icono: 'bi-receipt-cutoff' },
     { path: 'usuarios',  label: 'Usuarios',    icono: 'bi-person-gear' },
-    { path: 'marca',     label: 'Marca y logo', icono: 'bi-palette2' },
   ];
 
   menuMecanico = [
@@ -60,6 +64,37 @@ export class DashboardComponent {
 
   get inicioRuta(): string {
     return this.rol.isAdmin() ? '/dashboard/home' : this.rol.getRol() === 'cliente' ? '/dashboard/mi-cuenta' : '/dashboard/mecanico';
+  }
+
+  ngAfterViewInit(): void {
+    this.ruta.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('logo') !== '1') return;
+      if (this.rol.isAdmin()) queueMicrotask(() => this.abrirLogo());
+      this.router.navigate([], { relativeTo: this.ruta, queryParams: { logo: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    });
+  }
+
+  abrirLogo(): void {
+    if (!this.rol.isAdmin() || this.dialogoLogo.nativeElement.open) return;
+    this.cerrarMenuMovil();
+    this.mostrarLogo = true;
+    this.dialogoLogo.nativeElement.showModal();
+  }
+
+  get logoOcupado(): boolean { return !!(this.configuracionLogo?.guardando || this.configuracionLogo?.restaurando); }
+
+  cerrarLogo(): void {
+    if (!this.logoOcupado) this.dialogoLogo.nativeElement.close();
+  }
+
+  cancelarLogo(event: Event): void {
+    if (this.logoOcupado) event.preventDefault();
+  }
+
+  alCerrarLogo(): void { this.mostrarLogo = false; }
+
+  clicDialogoLogo(event: MouseEvent): void {
+    if (event.target === this.dialogoLogo.nativeElement) this.cerrarLogo();
   }
 
   abrirMenuMovil(): void {

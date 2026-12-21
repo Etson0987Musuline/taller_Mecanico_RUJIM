@@ -107,10 +107,8 @@
 <div class="row g-3">
 
   <!-- Loading -->
-  <div *ngIf="cargando"
-       class="col-12 text-center py-5">
-
-    <div class="spinner-border text-warning"></div>
+  <div *ngIf="cargando && !servicios.length" class="col-12">
+    <app-esqueleto-carga tipo="tarjetas" [cantidad]="4" etiqueta="Cargando servicios"></app-esqueleto-carga>
   </div>
 
   <!-- Servicios -->

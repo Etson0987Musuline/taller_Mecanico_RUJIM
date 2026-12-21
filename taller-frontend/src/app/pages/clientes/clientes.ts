@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-clientes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [EsqueletoCargaComponent, CommonModule, FormsModule],
   templateUrl: './clientes.html',
   styleUrl: './clientes.css'
 })

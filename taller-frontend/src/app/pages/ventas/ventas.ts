@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { Component, OnInit, ChangeDetectorRef, ElementRef, ViewChild, HostListener } from '@angular/core';
 import { Router } from '@angular/router';
@@ -16,7 +17,7 @@ import { timeout } from 'rxjs';
 @Component({
   selector: 'app-ventas',
   standalone: true,
-  imports: [UbicacionSalidaComponent, CommonModule, FormsModule],
+  imports: [EsqueletoCargaComponent, UbicacionSalidaComponent, CommonModule, FormsModule],
   templateUrl: './ventas.html',
   styleUrl: './ventas.css'
 })
@@ -40,7 +41,6 @@ export class VentasComponent implements OnInit {
   yaBusco            = false;
   mostrarCategorias  = false;
   cargandoProductos  = false;
-  skeletonProductos  = [0, 1, 2, 3, 4, 5];
   errorCatalogo      = '';
   mostrarProductoExterno = false;
   productoExternoForm: any = {};

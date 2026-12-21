@@ -1,0 +1,9 @@
+.carga-navegacion {
+  position: fixed;
+  inset: 0;
+  z-index: 1045;
+  display: grid;
+  align-content: start;
+  padding: clamp(16px, 4vw, 48px);
+  background: var(--ui-subtle, #f1f5f9);
+}

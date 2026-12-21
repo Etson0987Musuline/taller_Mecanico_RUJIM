@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { WhatsappClienteComponent, OrdenContacto } from '../../shared/components/whatsapp-cliente/whatsapp-cliente';
 import { coincideRepuesto } from '../../core/utils/busqueda-repuestos';
@@ -14,7 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
   selector: 'app-ordenes',
   standalone: true,
-  imports: [UbicacionSalidaComponent, CommonModule, FormsModule, WhatsappClienteComponent],
+  imports: [EsqueletoCargaComponent, UbicacionSalidaComponent, CommonModule, FormsModule, WhatsappClienteComponent],
   templateUrl: './ordenes.html',
   styleUrl: './ordenes.css',
   changeDetection: ChangeDetectionStrategy.OnPush

@@ -239,9 +239,9 @@
 
       <tbody>
 
-        <tr [style.display]="cargando ? 'table-row' : 'none'">
-          <td [colSpan]="verMas ? 15 : 9" class="text-center py-4">
-            <div class="spinner-border text-warning"></div>
+        <tr *ngIf="cargando && !repuestos.length">
+          <td [colSpan]="verMas ? 15 : 9" class="p-0">
+            <app-esqueleto-carga tipo="filas" [cantidad]="5" etiqueta="Cargando repuestos"></app-esqueleto-carga>
           </td>
         </tr>
 
@@ -419,9 +419,7 @@
 <div *ngIf="vista === 'cuadricula'">
 
   <!-- Cargando -->
-  <div [style.display]="cargando ? 'block' : 'none'" class="text-center py-5">
-    <div class="spinner-border text-warning"></div>
-  </div>
+  <app-esqueleto-carga *ngIf="cargando && !repuestos.length" tipo="tarjetas" [cantidad]="6" etiqueta="Cargando repuestos"></app-esqueleto-carga>
 
   <!-- Grid -->
   <div class="cuadricula-grid">

@@ -38,13 +38,10 @@
     </div>
 
     <!-- Spinner -->
-    <div *ngIf="cargandoTrabajos" class="text-center py-5">
-      <div class="spinner-border text-warning"></div>
-      <p class="mt-2 text-muted small">Cargando unidades del taller...</p>
-    </div>
+    <app-esqueleto-carga *ngIf="cargandoTrabajos && !misTrabajos.length" tipo="tarjetas" [cantidad]="4" etiqueta="Cargando trabajos del taller"></app-esqueleto-carga>
 
     <!-- Listado de tarjetas de taller -->
-    <div *ngIf="!cargandoTrabajos" class="row g-3">
+    <div *ngIf="!cargandoTrabajos || misTrabajos.length" class="row g-3">
       <div *ngFor="let t of misTrabajos" class="col-md-6 col-lg-6">
         <div class="trabajo-taller-card h-100 d-flex flex-column justify-content-between">
           <div>

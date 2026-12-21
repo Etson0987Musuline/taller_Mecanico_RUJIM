@@ -421,12 +421,7 @@
 
       <!-- Indicador de Carga -->
       @if (cargandoServicios) {
-        <div class="text-center py-5">
-          <div class="spinner-border text-warning" role="status">
-            <span class="visually-hidden">Cargando servicios...</span>
-          </div>
-          <p class="text-secondary-custom small mt-2">Cargando catálogo de servicios...</p>
-        </div>
+        <app-esqueleto-carga tipo="tarjetas" [cantidad]="4" etiqueta="Cargando catálogo de servicios"></app-esqueleto-carga>
       }
 
       <!-- Lista de Servicios Dinámicos -->

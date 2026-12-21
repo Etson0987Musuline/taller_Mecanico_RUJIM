@@ -54,9 +54,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngIf="cargando">
-            <td colspan="7" class="text-center py-4">
-              <div class="spinner-border text-warning"></div>
+          <tr *ngIf="cargando && !ordenes.length">
+            <td colspan="7" class="p-0">
+              <app-esqueleto-carga tipo="filas" [cantidad]="5" etiqueta="Cargando ordenes"></app-esqueleto-carga>
             </td>
           </tr>
           <tr *ngFor="let o of filtradas">

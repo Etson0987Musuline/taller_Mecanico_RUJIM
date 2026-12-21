@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { UbicacionSalidaComponent, validarSalida } from '../../shared/components/ubicacion-salida/ubicacion-salida';
 import { ConsultaPlacaComponent } from '../../shared/components/consulta-placa/consulta-placa';
 import { WhatsappClienteComponent, OrdenContacto } from '../../shared/components/whatsapp-cliente/whatsapp-cliente';
@@ -16,7 +17,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-mecanico',
   standalone: true,
-  imports: [UbicacionSalidaComponent, CommonModule, FormsModule,RouterLink, WhatsappClienteComponent, ConsultaPlacaComponent],
+  imports: [EsqueletoCargaComponent, UbicacionSalidaComponent, CommonModule, FormsModule,RouterLink, WhatsappClienteComponent, ConsultaPlacaComponent],
   templateUrl: './mecanico.html',
   styleUrl: './mecanico.css',
   changeDetection: ChangeDetectionStrategy.OnPush

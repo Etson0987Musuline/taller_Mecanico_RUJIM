@@ -36,9 +36,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngIf="cargando">
-            <td colspan="10" class="text-center py-4">
-              <div class="spinner-border text-warning"></div>
+          <tr *ngIf="cargando && !facturas.length">
+            <td colspan="10" class="p-0">
+              <app-esqueleto-carga tipo="filas" [cantidad]="5" etiqueta="Cargando facturas"></app-esqueleto-carga>
             </td>
           </tr>
           <tr *ngFor="let f of filtradas">

@@ -53,43 +53,6 @@
   font-weight: 600;
 }
 
-/* ── Skeleton mientras llega el primer catálogo ── */
-.producto-skeleton {
-  padding: 8px;
-  overflow: hidden;
-  border: 1px solid var(--ui-border, #e9ecef);
-  border-radius: 10px;
-  background: var(--ui-surface, #fff);
-}
-
-.skeleton-img, .skeleton-line, .skeleton-precio, .skeleton-boton {
-  position: relative;
-  overflow: hidden;
-  border-radius: 6px;
-  background: var(--ui-subtle, #eef1f5);
-}
-
-.skeleton-img { height: 80px; margin: -8px -8px 10px; border-radius: 0; }
-.skeleton-line { height: 9px; width: 72%; margin: 8px 0; }
-.skeleton-line-larga { width: 94%; height: 12px; }
-.skeleton-line-corta { width: 45%; }
-.skeleton-precio { width: 46%; height: 15px; margin: 12px 0; }
-.skeleton-boton { height: 30px; width: 100%; }
-
-.skeleton-img::after, .skeleton-line::after, .skeleton-precio::after, .skeleton-boton::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.58), transparent);
-  animation: ventas-skeleton 1.25s infinite;
-}
-
-@keyframes ventas-skeleton { to { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-img::after, .skeleton-line::after, .skeleton-precio::after, .skeleton-boton::after { animation: none; }
-}
-
 /* ── Grid de productos ── */
 .productos-grid {
   display: grid;

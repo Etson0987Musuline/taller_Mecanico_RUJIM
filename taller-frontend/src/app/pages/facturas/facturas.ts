@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +9,7 @@ import { imprimirDocumento } from '../../core/utils/imprimir-documento';
 @Component({
   selector: 'app-facturas',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [EsqueletoCargaComponent, CommonModule, FormsModule],
   templateUrl: './facturas.html',
   styleUrl: './facturas.css',
   changeDetection: ChangeDetectionStrategy.OnPush

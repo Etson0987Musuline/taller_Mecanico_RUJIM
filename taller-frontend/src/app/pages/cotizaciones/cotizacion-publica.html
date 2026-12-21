@@ -1,7 +1,7 @@
 <main class="container py-4" style="max-width: 850px">
   <a routerLink="/consulta" class="text-decoration-none">Taller Automotriz RUJIM</a>
   <h1 class="h3 mt-3">Tu presupuesto</h1>
-  <p *ngIf="cargando" role="status">Cargando cotización…</p>
+  <app-esqueleto-carga *ngIf="cargando" tipo="panel" [cantidad]="3" etiqueta="Cargando cotización"></app-esqueleto-carga>
   <div *ngIf="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <article *ngIf="cotizacion as c" class="card card-body">
     <div class="d-flex flex-wrap justify-content-between gap-2"><h2 class="h5">{{ c.codigo }}</h2><span>{{ c.estado === 'pendiente' && vencida ? 'Vencida' : c.estado === 'convertida' ? 'Aprobada · orden creada' : c.estado }}</span></div>

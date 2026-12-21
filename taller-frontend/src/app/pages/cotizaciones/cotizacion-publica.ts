@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { Component, ChangeDetectorRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -5,7 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CotizacionesService, Cotizacion } from '../../core/services/cotizaciones.service';
 
 @Component({
-  selector: 'app-cotizacion-publica', standalone: true, imports: [CommonModule, FormsModule, RouterLink],
+  selector: 'app-cotizacion-publica', standalone: true, imports: [EsqueletoCargaComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './cotizacion-publica.html', styleUrl: './cotizaciones.css'
 })
 export class CotizacionPublicaComponent implements OnInit {

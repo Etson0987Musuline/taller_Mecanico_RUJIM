@@ -5,10 +5,20 @@
   <!-- Sidebar -->
   <aside id="navegacion-panel" class="sidebar">
     <div class="sidebar-header">
-      <a [routerLink]="inicioRuta" (click)="cerrarMenuMovil()" aria-label="Ir al inicio del panel" class="d-flex align-items-center text-decoration-none sidebar-brand-link">
-        <img [src]="branding.logoUrl()" alt="Logo RUJIM" class="sidebar-brand-icon me-2">
+      <button *ngIf="rol.isAdmin(); else logoInicio" type="button" class="sidebar-brand-link logo-boton"
+              title="Cambiar logo de la página" aria-label="Cambiar logo de la página" (click)="abrirLogo()">
+        <span class="logo-editable">
+          <img [src]="branding.logoUrl()" alt="Logo RUJIM" class="sidebar-brand-icon">
+          <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+        </span>
         <span class="sidebar-title">RUJIM</span>
-      </a>
+      </button>
+      <ng-template #logoInicio>
+        <a [routerLink]="inicioRuta" (click)="cerrarMenuMovil()" aria-label="Ir al inicio del panel" class="d-flex align-items-center text-decoration-none sidebar-brand-link">
+          <img [src]="branding.logoUrl()" alt="Logo RUJIM" class="sidebar-brand-icon me-2">
+          <span class="sidebar-title">RUJIM</span>
+        </a>
+      </ng-template>
       <button type="button" class="btn-toggle desktop-toggle ms-auto" [attr.aria-expanded]="menuAbierto"
               [attr.aria-label]="menuAbierto ? 'Contraer menú' : 'Expandir menú'" (click)="menuAbierto = !menuAbierto">
         <i class="bi" [class.bi-layout-sidebar-inset]="menuAbierto" [class.bi-layout-sidebar]="!menuAbierto"></i>
@@ -55,3 +65,11 @@
   </main>
 
 </div>
+
+<dialog #dialogoLogo class="dialogo-logo" aria-label="Cambiar logo de la página"
+        (close)="alCerrarLogo()" (cancel)="cancelarLogo($event)" (click)="clicDialogoLogo($event)">
+  <div class="dialogo-logo-contenido">
+    <button type="button" class="btn-close cerrar-logo" aria-label="Cerrar configuración del logo" [disabled]="logoOcupado" (click)="cerrarLogo()"></button>
+    <app-configuracion-marca *ngIf="mostrarLogo"></app-configuracion-marca>
+  </div>
+</dialog>

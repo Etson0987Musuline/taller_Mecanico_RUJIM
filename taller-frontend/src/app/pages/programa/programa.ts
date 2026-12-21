@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -8,7 +9,7 @@ import { ProgramaService } from '../../core/services/programa.service';
 @Component({
   selector: 'app-programa',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [EsqueletoCargaComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './programa.html',
   styleUrl: './programa.css',
 })

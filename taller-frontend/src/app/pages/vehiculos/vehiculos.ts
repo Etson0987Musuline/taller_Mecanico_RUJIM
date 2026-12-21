@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { ConsultaPlacaComponent } from '../../shared/components/consulta-placa/consulta-placa';
 import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,7 +11,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-vehiculos',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConsultaPlacaComponent],
+  imports: [EsqueletoCargaComponent, CommonModule, FormsModule, ConsultaPlacaComponent],
   templateUrl: './vehiculos.html',
   styleUrl: './vehiculos.css'
 })

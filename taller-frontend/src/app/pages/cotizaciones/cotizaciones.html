@@ -50,7 +50,7 @@
     </fieldset>
   </form>
   <h2 class="h5">Presupuestos emitidos</h2>
-  <p *ngIf="cargando" role="status">Cargando…</p>
+  <app-esqueleto-carga *ngIf="cargando && !cotizaciones.length" tipo="filas" etiqueta="Cargando cotizaciones"></app-esqueleto-carga>
   <p *ngIf="!cargando && !cotizaciones.length && !error" class="text-muted">Todavía no hay cotizaciones.</p>
   <div class="table-responsive" *ngIf="cotizaciones.length"><table class="table align-middle">
     <thead><tr><th>Código / cliente</th><th>Vehículo</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>

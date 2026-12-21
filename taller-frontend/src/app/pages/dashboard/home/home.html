@@ -62,7 +62,7 @@
       </div>
     </div>
     <div class="card-body pt-0">
-      <div *ngIf="cargandoReporte" class="py-4 text-center text-muted" role="status"><span class="spinner-border spinner-border-sm me-2"></span>Cargando reporte…</div>
+      <app-esqueleto-carga *ngIf="cargandoReporte" tipo="panel" [cantidad]="3" etiqueta="Cargando reporte"></app-esqueleto-carga>
       <div *ngIf="!cargandoReporte && errorReporte" class="alert alert-warning mb-0" role="alert">{{ errorReporte }}</div>
       <ng-container *ngIf="!cargandoReporte && !errorReporte && reportePeriodo">
         <div class="row g-3 mb-4">
@@ -103,7 +103,7 @@
       <a routerLink="/dashboard/ordenes" class="btn btn-sm btn-outline-dark">Revisar órdenes</a>
     </div>
     <p *ngIf="errorPrioridades" role="alert" class="alert alert-warning mb-0">No pudimos cargar las prioridades. Usa Actualizar para reintentar.</p>
-    <p *ngIf="cargandoPrioridades" role="status" class="text-muted mb-0">Cargando prioridades...</p>
+    <app-esqueleto-carga *ngIf="cargandoPrioridades" tipo="filas" [cantidad]="2" etiqueta="Cargando prioridades"></app-esqueleto-carga>
     <div *ngIf="!errorPrioridades && !cargandoPrioridades" class="row g-3">
       <div class="col-12 col-md-4"><div class="priority-item"><span>Entregas atrasadas</span><strong>{{ ordenesAtrasadas.length }}</strong><small>Órdenes activas con fecha estimada vencida</small></div></div>
       <div class="col-12 col-md-4"><div class="priority-item"><span>Sin mecánico asignado</span><strong>{{ ordenesSinAsignar.length }}</strong><small>Trabajos pendientes de asignación</small></div></div>
@@ -144,10 +144,7 @@
   </div>
 
   <!-- Spinner de carga inicial -->
-  <div *ngIf="cargando" class="text-center py-5">
-    <div class="spinner-border text-warning" role="status"></div>
-    <p class="mt-2 text-muted small">Cargando métricas y ventas del taller...</p>
-  </div>
+  <app-esqueleto-carga *ngIf="cargando && !stats" tipo="panel" [cantidad]="3" etiqueta="Cargando métricas del taller"></app-esqueleto-carga>
 
   <div *ngIf="!cargando && stats">
     <!-- ═════════════════════════════════════════════════════════════════════ -->

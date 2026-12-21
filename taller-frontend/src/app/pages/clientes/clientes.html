@@ -50,9 +50,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngIf="cargando">
-            <td colspan="8" class="text-center py-4">
-              <div class="spinner-border text-warning"></div>
+          <tr *ngIf="cargando && !clientes.length">
+            <td colspan="8" class="p-0">
+              <app-esqueleto-carga tipo="filas" [cantidad]="5" etiqueta="Cargando clientes"></app-esqueleto-carga>
             </td>
           </tr>
           <tr *ngFor="let c of filtrados"

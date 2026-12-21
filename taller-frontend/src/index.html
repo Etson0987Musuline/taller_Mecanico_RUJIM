@@ -13,6 +13,13 @@
     } catch (_) {}
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    #rujim-inicio { padding: 24px; background: #f1f5f9; min-height: 100vh; box-sizing: border-box; }
+    #rujim-inicio .barra, #rujim-inicio .tarjeta { background: #dbe3ed; border-radius: 10px; }
+    #rujim-inicio .barra { height: 22px; width: min(220px, 55%); margin-bottom: 24px; }
+    #rujim-inicio .tarjeta { height: 110px; margin-bottom: 14px; }
+    @media (prefers-color-scheme: dark) { #rujim-inicio { background: #18212e; } #rujim-inicio .barra, #rujim-inicio .tarjeta { background: #303c4c; } }
+  </style>
   <meta name="description" content="Taller Mecánico RUJIM en Huamanga - Ayacucho. Diagnóstico computarizado, mantenimiento y consulta en tiempo real del estado de tu vehículo. Atención por WhatsApp.">
   <!-- Favicon e Iconos del Navegador Oficial RUJIM -->
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=rujim2">
@@ -27,6 +34,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div id="rujim-inicio" role="status" aria-label="Cargando RUJIM">
+      <div class="barra" aria-hidden="true"></div>
+      <div class="tarjeta" aria-hidden="true"></div>
+      <div class="tarjeta" aria-hidden="true"></div>
+      <span class="visually-hidden">Cargando RUJIM…</span>
+    </div>
+  </app-root>
 </body>
 </html>

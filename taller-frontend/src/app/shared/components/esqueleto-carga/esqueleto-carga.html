@@ -1,0 +1,33 @@
+<div class="carga" role="status" [attr.aria-label]="etiqueta">
+  <span class="visually-hidden">{{ etiqueta }}…</span>
+  @if (tipo === 'filas') {
+    <div class="filas" aria-hidden="true">
+      @for (elemento of elementos; track elemento) {
+        <div class="fila">
+          <span class="bloque corto"></span><span class="bloque largo"></span>
+          <span class="bloque medio"></span><span class="bloque corto ultima"></span>
+        </div>
+      }
+    </div>
+  } @else if (tipo === 'tarjetas') {
+    <div class="tarjetas" aria-hidden="true">
+      @for (elemento of elementos; track elemento) {
+        <div class="tarjeta">
+          <div class="bloque imagen"></div>
+          <div class="bloque titulo"></div><div class="bloque linea"></div>
+          <div class="bloque linea corta"></div><div class="bloque accion"></div>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="panel" aria-hidden="true">
+      <div class="bloque titulo"></div>
+      <div class="resumen">
+        @for (elemento of elementos; track elemento) {
+          <div class="metrica"><div class="bloque linea"></div><div class="bloque numero"></div></div>
+        }
+      </div>
+      <div class="bloque grafico"></div>
+    </div>
+  }
+</div>

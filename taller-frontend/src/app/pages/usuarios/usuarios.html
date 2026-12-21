@@ -21,8 +21,8 @@
 
   <!-- Tarjetas de usuarios -->
   <div class="row g-3">
-    <div *ngIf="cargando" class="col-12 text-center py-5">
-      <div class="spinner-border text-warning"></div>
+    <div *ngIf="cargando && !usuarios.length" class="col-12">
+      <app-esqueleto-carga tipo="tarjetas" [cantidad]="4" etiqueta="Cargando usuarios"></app-esqueleto-carga>
     </div>
 
     <div *ngFor="let u of filtrados" class="col-12 col-md-6 col-lg-4">

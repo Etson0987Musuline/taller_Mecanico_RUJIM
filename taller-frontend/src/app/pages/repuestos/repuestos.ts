@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../shared/components/esqueleto-carga/esqueleto-carga';
 import { EtiquetaRepuestoComponent } from '../../shared/components/etiqueta-repuesto/etiqueta-repuesto';
 import { textoUbicacion, UbicacionRepuesto } from '../../core/utils/etiqueta-repuesto';
 import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
@@ -23,7 +24,7 @@ interface SugerenciaWeb {
 @Component({
   selector: 'app-repuestos',
   standalone: true,
-  imports: [CommonModule, FormsModule, EtiquetaRepuestoComponent],
+  imports: [EsqueletoCargaComponent, CommonModule, FormsModule, EtiquetaRepuestoComponent],
   templateUrl: './repuestos.html',
   styleUrl: './repuestos.css'
 })

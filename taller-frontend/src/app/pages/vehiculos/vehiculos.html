@@ -47,9 +47,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngIf="cargando">
-            <td colspan="8" class="text-center py-4">
-              <div class="spinner-border text-warning"></div>
+          <tr *ngIf="cargando && !vehiculos.length">
+            <td colspan="8" class="p-0">
+              <app-esqueleto-carga tipo="filas" [cantidad]="5" etiqueta="Cargando vehiculos"></app-esqueleto-carga>
             </td>
           </tr>
           <tr *ngFor="let v of filtrados"

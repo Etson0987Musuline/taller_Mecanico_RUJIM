@@ -1,3 +1,4 @@
+import { EsqueletoCargaComponent } from '../../../shared/components/esqueleto-carga/esqueleto-carga';
 import { WhatsappClienteComponent, OrdenContacto } from '../../../shared/components/whatsapp-cliente/whatsapp-cliente';
 import { coincideRepuesto } from '../../../core/utils/busqueda-repuestos';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
@@ -15,7 +16,7 @@ import { Observable, finalize, tap } from 'rxjs';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, WhatsappClienteComponent],
+  imports: [EsqueletoCargaComponent, CommonModule, RouterLink, FormsModule, WhatsappClienteComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })

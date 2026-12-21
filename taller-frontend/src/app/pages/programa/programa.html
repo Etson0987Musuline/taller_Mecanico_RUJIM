@@ -24,7 +24,8 @@
   </header>
   <div *ngIf="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <div *ngIf="mensaje" class="alert alert-success" role="status">{{ mensaje }}</div>
-  <p *ngIf="cargando" role="status">Cargando información del taller…</p>
+  <app-esqueleto-carga *ngIf="cargando && !datos" tipo="panel" [cantidad]="3" etiqueta="Cargando información del taller"></app-esqueleto-carga>
+  <p *ngIf="cargando && datos" role="status" class="text-muted small">Actualizando información…</p>
   <ng-container *ngIf="datos">
     <nav class="tabs" aria-label="Secciones del programa">
       <button

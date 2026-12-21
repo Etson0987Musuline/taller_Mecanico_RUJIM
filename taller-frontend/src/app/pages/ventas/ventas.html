@@ -123,16 +123,8 @@
             </div>
 
             <!-- Grid productos -->
-            <div *ngIf="cargandoProductos && !todosProductos.length" class="productos-grid" role="status" aria-label="Cargando productos">
-              <div *ngFor="let skeleton of skeletonProductos" class="producto-skeleton" aria-hidden="true">
-                <div class="skeleton-img"></div>
-                <div class="skeleton-line skeleton-line-larga"></div>
-                <div class="skeleton-line"></div>
-                <div class="skeleton-line skeleton-line-corta"></div>
-                <div class="skeleton-precio"></div>
-                <div class="skeleton-boton"></div>
-              </div>
-            </div>
+            <app-esqueleto-carga *ngIf="cargandoProductos && !todosProductos.length" tipo="tarjetas"
+              [cantidad]="6" etiqueta="Cargando productos"></app-esqueleto-carga>
 
             <div *ngIf="yaBusco && (!cargandoProductos || todosProductos.length > 0) && !errorCatalogo">
               <div *ngIf="productosMostrados.length === 0"
@@ -444,9 +436,9 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngIf="cargandoHistorial">
-              <td colspan="7" class="text-center py-4">
-                <div class="spinner-border text-warning"></div>
+            <tr *ngIf="cargandoHistorial && !ventas.length">
+              <td colspan="7" class="p-0">
+                <app-esqueleto-carga tipo="filas" [cantidad]="5" etiqueta="Cargando historial de ventas"></app-esqueleto-carga>
               </td>
             </tr>
             <tr *ngFor="let v of ventasFiltradas">
