@@ -109,6 +109,8 @@ export class VehiculosComponent implements OnInit {
   }
 
   buscarCliente() {
+    this.clienteSeleccionado = null;
+    this.vehiculoForm.cliente_id = null;
     const q = this.busquedaCliente.trim().toLowerCase();
     if (q.length < 1) {
       this.clientesFiltrados = [];

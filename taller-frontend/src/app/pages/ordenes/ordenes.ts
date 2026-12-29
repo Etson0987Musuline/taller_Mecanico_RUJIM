@@ -174,13 +174,19 @@ export class OrdenesComponent implements OnInit {
 
   // ── Vehículo ──
   buscarVehiculo() {
+    this.vehiculoSeleccionado = null;
+    this.ordenForm.vehiculo_id = null;
+    this.vehiculosFiltrados = [];
+    this.mostrarVehiculos = false;
     const q = this.busquedaVehiculo.trim().toLowerCase();
     if (q.length < 2) { this.vehiculosFiltrados = []; this.mostrarVehiculos = false; return; }
     this.http.get<any[]>(this.urlVehiculos).subscribe({ next: data => {
+      if (this.busquedaVehiculo.trim().toLowerCase() !== q) return;
       this.vehiculosFiltrados = data.filter(v =>
         v.cliente?.toLowerCase().includes(q) || v.placa?.toLowerCase().includes(q)
       ).slice(0, 6);
-      setTimeout(() => { this.mostrarVehiculos = this.vehiculosFiltrados.length > 0; this.cdr.detectChanges(); });
+      this.mostrarVehiculos = this.vehiculosFiltrados.length > 0;
+      this.cdr.detectChanges();
     }});
   }
 
@@ -384,11 +390,15 @@ export class OrdenesComponent implements OnInit {
         const servicios = [...this.serviciosNuevaOrden];
         const repuestos = [...this.repuestosNuevaOrden];
 
+        const serviciosFallidos: string[] = [];
         const agregarServicios = (i: number) => {
           if (i >= servicios.length) { agregarRepuestos(0); return; }
           this.ordenesService.agregarServicio(ordenId, servicios[i]).subscribe({
             next: () => agregarServicios(i + 1),
-            error: () => agregarServicios(i + 1)
+            error: () => {
+              serviciosFallidos.push(servicios[i].nombre || "Servicio " + (i + 1));
+              agregarServicios(i + 1);
+            }
           });
         };
 
@@ -397,6 +407,10 @@ export class OrdenesComponent implements OnInit {
             this.ngZone.run(() => {
               this.guardando           = false;
               this.mostrarModalNueva   = false;
+              if (serviciosFallidos.length) {
+                alert("La orden se creó, pero faltó añadir estos servicios: " + serviciosFallidos.join(", ") + ". Agrégalos desde el detalle de la orden.");
+                this.verOrden({ id: ordenId });
+              }
               this.serviciosNuevaOrden = [];
               this.repuestosNuevaOrden = [];
               Promise.resolve().then(() => { this.cdr.detectChanges(); this.cargar(); });
@@ -405,7 +419,7 @@ export class OrdenesComponent implements OnInit {
           }
           this.ordenesService.agregarRepuesto(ordenId, repuestos[i]).subscribe({
             next: () => agregarRepuestos(i + 1),
-            error: err => { this.guardando=false; this.mostrarModalNueva=false; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa la ubicación y las existencias desde la orden.')); this.cargar(); this.verOrden({ id: ordenId }); this.cdr.detectChanges(); }
+            error: err => { this.guardando=false; this.mostrarModalNueva=false; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa la ubicación y las existencias desde la orden.') + (serviciosFallidos.length ? ' Servicios pendientes: ' + serviciosFallidos.join(', ') : '')); this.cargar(); this.verOrden({ id: ordenId }); this.cdr.detectChanges(); }
           });
         };
 
@@ -492,6 +506,13 @@ export class OrdenesComponent implements OnInit {
                 this.mostrarModalEditar = false;
                 Promise.resolve().then(() => { this.cdr.detectChanges(); this.cargar(); });
               });
+            },
+            error: err => {
+              this.guardando = false;
+              this.mostrarModalEditar = false;
+              alert("Los datos generales se guardaron, pero el estado no pudo actualizarse. " + (err.error?.mensaje || "Recarga la orden antes de reintentar."));
+              this.cargar();
+              this.cdr.detectChanges();
             }
           });
         } else {

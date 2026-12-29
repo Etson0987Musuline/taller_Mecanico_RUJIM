@@ -395,13 +395,19 @@ export class MecanicoComponent implements OnInit {
   }
 
   buscarVehiculo() {
+    this.vehiculoSeleccionado = null;
+    this.ordenForm.vehiculo_id = null;
+    this.vehiculosFiltrados = [];
+    this.mostrarVehiculos = false;
     const q = this.busquedaVehiculo.trim().toLowerCase();
     if (q.length < 2) { this.vehiculosFiltrados = []; this.mostrarVehiculos = false; return; }
     this.http.get<any[]>(this.urlVehiculos).subscribe({ next: data => {
+      if (this.busquedaVehiculo.trim().toLowerCase() !== q) return;
       this.vehiculosFiltrados = data.filter(v =>
         v.cliente?.toLowerCase().includes(q) || v.placa?.toLowerCase().includes(q)
       ).slice(0, 6);
-      setTimeout(() => { this.mostrarVehiculos = this.vehiculosFiltrados.length > 0; this.cdr.detectChanges(); });
+      this.mostrarVehiculos = this.vehiculosFiltrados.length > 0;
+      this.cdr.detectChanges();
     }});
   }
 
@@ -481,11 +487,15 @@ export class MecanicoComponent implements OnInit {
         const servicios = [...this.serviciosOrden];
         const repuestos = [...this.repuestosOrden];
 
+        const serviciosFallidos: string[] = [];
         const agregarServicios = (i: number) => {
           if (i >= servicios.length) { agregarRepuestos(0); return; }
           this.ordenesService.agregarServicio(ordenId, servicios[i]).subscribe({
             next: () => agregarServicios(i + 1),
-            error: () => agregarServicios(i + 1)
+            error: () => {
+              serviciosFallidos.push(servicios[i].nombre || "Servicio " + (i + 1));
+              agregarServicios(i + 1);
+            }
           });
         };
 
@@ -494,12 +504,13 @@ export class MecanicoComponent implements OnInit {
             this.ordenCreada = { ...res, codigo: res.codigo };
             this.guardandoOrden = false;
             this.paso = 4;
+            if (serviciosFallidos.length) alert("La orden se creó, pero faltó añadir estos servicios: " + serviciosFallidos.join(", ") + ". Revísala en Órdenes.");
             this.cdr.detectChanges();
             return;
           }
           this.ordenesService.agregarRepuesto(ordenId, repuestos[i]).subscribe({
             next: () => agregarRepuestos(i + 1),
-            error: err => { this.guardandoOrden=false; this.ordenCreada={ ...res, codigo:res.codigo }; this.paso=4; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa la ubicación y las existencias desde la orden.')); this.cdr.detectChanges(); }
+            error: err => { this.guardandoOrden=false; this.ordenCreada={ ...res, codigo:res.codigo }; this.paso=4; alert('La orden se creó, pero faltó añadir ' + (repuestos[i].nombre || 'un repuesto') + ': ' + (err.error?.mensaje || 'Revisa la ubicación y las existencias desde la orden.') + (serviciosFallidos.length ? ' Servicios pendientes: ' + serviciosFallidos.join(', ') : '')); this.cdr.detectChanges(); }
           });
         };
 

@@ -83,20 +83,27 @@ export class FacturasComponent implements OnInit {
 
   // ── Buscar orden para facturar ──
   buscarOrden() {
+    this.ordenSeleccionada = null;
+    this.buscandoOrdenes = false;
+    this.ordenesSugeridas = [];
+    this.mostrarSugOrdenes = false;
     const q = this.busquedaOrden.trim();
     if (q.length < 2) { this.ordenesSugeridas = []; this.mostrarSugOrdenes = false; return; }
     this.buscandoOrdenes = true;
     this.facturasService.buscarOrdenes(q).subscribe({
       next: (data) => {
+        if (this.busquedaOrden.trim() !== q) return;
         this.ordenesSugeridas = data;
         this.buscandoOrdenes  = false;
-        setTimeout(() => { this.mostrarSugOrdenes = data.length > 0; this.cdr.detectChanges(); });
+        this.mostrarSugOrdenes = data.length > 0;
+        this.cdr.detectChanges();
       },
-      error: () => { this.buscandoOrdenes = false; this.cdr.detectChanges(); }
+      error: () => { if (this.busquedaOrden.trim() !== q) return; this.buscandoOrdenes = false; this.cdr.detectChanges(); }
     });
   }
 
   seleccionarOrden(o: any) {
+    this.buscandoOrdenes = false;
     this.ordenSeleccionada = o;
     this.busquedaOrden     = `${o.codigo} — ${o.cliente} (${o.placa})`;
     this.mostrarSugOrdenes = false;
