@@ -75,13 +75,16 @@
         <i class="bi bi-lightning-charge-fill me-1 text-warning"></i> Opciones de consulta rápida:
       </div>
 
+      <label class="form-label small text-light" for="whatsapp-placa">Placa del vehículo (opcional)</label>
+      <input id="whatsapp-placa" class="form-control form-control-sm mb-3" maxlength="12"
+             placeholder="Ej. ABC-123" [(ngModel)]="placaConsulta">
       <div class="quick-options-list">
         @for (opt of quickOptions; track opt.label) {
-          <button type="button" class="quick-option-btn" (click)="enviarMensajeRapido(opt.text)">
+          <a class="quick-option-btn" [href]="enlaceWhatsApp(opt.text)">
             <i class="bi {{ opt.icon }} me-2 text-success"></i>
             <span>{{ opt.label }}</span>
             <i class="bi bi-chevron-right ms-auto arrow-icon"></i>
-          </button>
+          </a>
         }
       </div>
 
@@ -91,14 +94,14 @@
           <i class="bi bi-whatsapp text-success me-1"></i><strong>Nuestros Números Oficiales:</strong>
         </div>
         <div class="d-flex flex-column gap-1">
-          <a [href]="'https://wa.me/' + primaryPhone" target="_blank" class="direct-line-link principal">
+          <a [href]="'https://wa.me/' + primaryPhone" class="direct-line-link principal">
             <span class="d-flex align-items-center gap-1">
               <i class="bi bi-check-circle-fill text-success"></i>
               <strong>Principal:</strong> {{ primaryDisplay }}
             </span>
             <span class="badge bg-success-subtle text-success">Conversación</span>
           </a>
-          <a [href]="'https://wa.me/' + secondaryPhone" target="_blank" class="direct-line-link secundaria">
+          <a [href]="'https://wa.me/' + secondaryPhone" class="direct-line-link secundaria">
             <span class="d-flex align-items-center gap-1">
               <i class="bi bi-check-circle-fill text-info"></i>
               <strong>Secundaria:</strong> {{ secondaryDisplay }}
@@ -118,14 +121,10 @@
           class="chat-input" 
           placeholder="Escribe tu consulta aquí..." 
           [(ngModel)]="userMessage" 
-          (keyup.enter)="enviarMensajePersonalizado()">
-        <button 
-          type="button" 
-          class="btn-send-whatsapp" 
-          (click)="enviarMensajePersonalizado()" 
-          title="Enviar por WhatsApp">
+          (keydown.enter)="$event.preventDefault(); enviarEnlace.click()">
+        <a #enviarEnlace class="btn-send-whatsapp" [href]="enlacePersonalizado" title="Abrir WhatsApp" aria-label="Abrir WhatsApp">
           <i class="bi bi-send-fill"></i>
-        </button>
+        </a>
       </div>
       <div class="footer-note">
         <i class="bi bi-shield-check text-success me-1"></i> Enviando a <strong>{{ selectedLine === 'principal' ? 'Principal' : 'Secundaria' }} ({{ activeDisplay }})</strong>

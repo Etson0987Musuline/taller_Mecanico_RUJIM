@@ -7,6 +7,9 @@ import { SeguimientoService } from '../../core/services/seguimiento.service';
 import { ServiciosService } from '../../core/services/servicios.service';
 import { RolService } from '../../core/services/rol.service';
 import { WhatsappWidgetComponent } from '../../shared/components/whatsapp-widget/whatsapp-widget';
+import { AuthService } from '../../core/services/auth.service';
+import { guardarConsultaPendiente, recuperarConsultaPendiente, TipoConsulta } from '../../core/utils/consulta-retorno';
+import { crearEnlaceWhatsApp } from '../../core/utils/enlace-whatsapp';
 import { BrandingService } from '../../core/services/branding.service';
 import { Subscription } from 'rxjs';
 
@@ -19,6 +22,7 @@ import { Subscription } from 'rxjs';
 })
 export class ConsultaPublicaComponent implements OnInit, OnDestroy {
   readonly branding = inject(BrandingService);
+  readonly auth = inject(AuthService);
   busqueda = '';
   tipoBusqueda: 'placa' | 'dni' | 'nombre' = 'placa';
   resultados: any[] = [];
@@ -140,6 +144,14 @@ export class ConsultaPublicaComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.anioActual = new Date().getFullYear();
     this.cargarServicios();
+    if (this.auth.isLoggedIn()) {
+      const pendiente = recuperarConsultaPendiente();
+      if (pendiente) {
+        this.tipoBusqueda = pendiente.tipo;
+        this.busqueda = pendiente.valor;
+        this.consultar();
+      }
+    }
   }
 
   cargarServicios(): void {
@@ -232,11 +244,9 @@ export class ConsultaPublicaComponent implements OnInit, OnDestroy {
     });
   }
 
-  cotizarServicioPorWhatsApp(s: any): void {
-    const precio = s.precio_base ? ` (Precio ref: S/ ${Number(s.precio_base).toFixed(2)})` : '';
-    const texto = `Hola Taller RUJIM, deseo consultar y agendar el servicio de *${s.nombre}*${precio}. ¿Tienen disponibilidad?`;
-    const url = `https://wa.me/${this.whatsappPrincipal}?text=${encodeURIComponent(texto)}`;
-    window.open(url, '_blank');
+  enlaceServicioWhatsApp(s: any): string | null {
+    const precio = s.precio_base ? ' (Precio ref: S/ ' + Number(s.precio_base).toFixed(2) + ')' : '';
+    return crearEnlaceWhatsApp(this.whatsappPrincipal, 'Hola Taller RUJIM, deseo consultar y agendar el servicio ' + s.nombre + precio + '. ¿Tienen disponibilidad?');
   }
 
   getIconoServicio(nombre: string, categoria: string): string {
@@ -261,6 +271,10 @@ export class ConsultaPublicaComponent implements OnInit, OnDestroy {
     const query = this.busqueda.trim();
     if (this.buscando) return;
     if (!query) { this.error = 'Ingresa un dato para consultar tu vehículo.'; return; }
+    if (!this.auth.isLoggedIn()) {
+      this.error = 'Inicia sesión para consultar el estado de tus vehículos de forma privada.';
+      return;
+    }
 
     this.buscando = true;
     this.buscado = false;
@@ -285,7 +299,10 @@ export class ConsultaPublicaComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       },
       error: (err) => {
-        this.error = err.status===401||err.status===403 ? 'Inicia sesión para consultar tus vehículos de forma privada.' : err.status === 404
+        if (err.status === 401) this.auth.olvidarSesionLocal();
+        this.error = err.status === 401 ? 'Tu sesión venció. Inicia sesión para continuar la consulta.' : err.status === 403
+          ? 'No tienes permiso para consultar este vehículo.' : err.status === 400
+          ? 'Revisa la placa. Debe tener 6 o 7 letras y números.' : err.status === 404
           ? `No encontramos órdenes para "${query}". Revisa los datos o consulta al taller.`
           : 'No pudimos conectar con el taller. Inténtalo nuevamente en unos momentos.';
         this.buscando = false;
@@ -295,7 +312,11 @@ export class ConsultaPublicaComponent implements OnInit, OnDestroy {
     });
   }
 
-  setTipoBusqueda(tipo: 'placa' | 'dni' | 'nombre'): void {
+  prepararIngreso(): void {
+    guardarConsultaPendiente(this.tipoBusqueda, this.busqueda.trim());
+  }
+
+  setTipoBusqueda(tipo: TipoConsulta): void {
     if (this.tipoBusqueda === tipo) return;
     this.consultaActual?.unsubscribe();
     this.tipoBusqueda = tipo;
@@ -355,20 +376,24 @@ export class ConsultaPublicaComponent implements OnInit, OnDestroy {
     }
   }
 
-  consultarOrdenPorWhatsApp(r: any, linea: 'principal' | 'secundaria' = 'principal'): void {
-    const phone = linea === 'principal' ? this.whatsappPrincipal : this.whatsappSecundario;
-    const texto = `Hola Taller Automotriz RUJIM 👋. Mi nombre es *${r.cliente || 'Cliente'}* y deseo consultar información sobre mi vehículo *${r.vehiculo}* (Placa: *${r.placa}*), correspondiente a la Orden de Servicio *#${r.orden}*. El estado actual es: *${this.getEstado(r.estado).label}*. ¡Muchas gracias!`;
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(texto)}`;
-    window.open(url, '_blank');
+  enlaceOrdenWhatsApp(r: any): string | null {
+    const texto = 'Hola Taller RUJIM, deseo consultar el estado del vehículo ' + (r.vehiculo || '') +
+      ' con placa ' + (r.placa || '') + ', orden ' + (r.orden || '') + '. Gracias.';
+    return crearEnlaceWhatsApp(this.whatsappPrincipal, texto);
   }
 
-  contactarWhatsAppGeneral(motivo?: string, linea: 'principal' | 'secundaria' = 'principal'): void {
-    const phone = linea === 'principal' ? this.whatsappPrincipal : this.whatsappSecundario;
-    const texto = motivo 
-      ? `Hola Taller Automotriz RUJIM 👋, deseo consultar sobre: ${motivo}.`
-      : 'Hola Taller Automotriz RUJIM 👋, quisiera consultar información sobre sus servicios y atención mecánica.';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(texto)}`;
-    window.open(url, '_blank');
+  enlaceAyudaVehiculo(): string | null {
+    const placa = this.busqueda.trim().toUpperCase().replace(/[\s.‐‑‒–—―−-]/g, '');
+    const referencia = this.tipoBusqueda === 'placa' && /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{6,7}$/.test(placa)
+      ? ' con placa ' + placa : '';
+    return crearEnlaceWhatsApp(this.whatsappPrincipal, 'Hola Taller RUJIM, deseo consultar el estado de mi vehículo' + referencia + '. Gracias.');
+  }
+
+  enlaceContacto(motivo?: string): string | null {
+    const texto = motivo
+      ? 'Hola Taller RUJIM, deseo consultar sobre: ' + motivo + '.'
+      : 'Hola Taller RUJIM, quisiera consultar información sobre sus servicios.';
+    return crearEnlaceWhatsApp(this.whatsappPrincipal, texto);
   }
 
   abrirGoogleMaps(): void {

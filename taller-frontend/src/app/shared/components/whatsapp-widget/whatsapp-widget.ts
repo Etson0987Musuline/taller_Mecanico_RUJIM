@@ -1,6 +1,7 @@
 import { Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { crearEnlaceWhatsApp } from '../../../core/utils/enlace-whatsapp';
 import { BrandingService } from '../../../core/services/branding.service';
 
 @Component({
@@ -30,6 +31,7 @@ export class WhatsappWidgetComponent {
   selectedLine: 'principal' | 'secundaria' = 'principal';
   isOpen: boolean = false;
   userMessage: string = '';
+  placaConsulta = '';
   horaActual: string = '';
 
   quickOptions = [
@@ -64,27 +66,13 @@ export class WhatsappWidgetComponent {
     this.isOpen = false;
   }
 
-  enviarMensajeRapido(texto: string): void {
-    this.abrirWhatsApp(texto, this.activePhone);
+  enlaceWhatsApp(mensaje: string): string | null {
+    const placa = this.placaConsulta.trim().toUpperCase().replace(/[\s-]/g, '');
+    const referencia = /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{6,7}$/.test(placa) ? ' Placa: ' + placa + '.' : '';
+    return crearEnlaceWhatsApp(this.activePhone, mensaje + referencia);
   }
 
-  enviarMensajePersonalizado(): void {
-    const mensaje = this.userMessage.trim() || 'Hola Taller RUJIM, necesito información y atención sobre un vehículo.';
-    this.abrirWhatsApp(mensaje, this.activePhone);
-    this.userMessage = '';
-    this.isOpen = false;
-  }
-
-  abrirWhatsApp(mensaje: string, numero?: string): void {
-    const targetPhone = numero || this.activePhone;
-    const encoded = encodeURIComponent(mensaje);
-    const url = `https://wa.me/${targetPhone}?text=${encoded}`;
-    window.open(url, '_blank');
-  }
-
-  abrirLineaDirecta(linea: 'principal' | 'secundaria'): void {
-    const target = linea === 'principal' ? this.primaryPhone : this.secondaryPhone;
-    const mensaje = encodeURIComponent('Hola Taller Automotriz RUJIM, me gustaría contactar con un asesor.');
-    window.open(`https://wa.me/${target}?text=${mensaje}`, '_blank');
+  get enlacePersonalizado(): string | null {
+    return this.enlaceWhatsApp(this.userMessage.trim() || 'Hola Taller RUJIM, necesito información sobre mi vehículo.');
   }
 }

@@ -600,3 +600,5 @@
     font-size: 1.85rem;
   }
 }
+
+.quick-option-btn, .btn-send-whatsapp { text-decoration: none; }

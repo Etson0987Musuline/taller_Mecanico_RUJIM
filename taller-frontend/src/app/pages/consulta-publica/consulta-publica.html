@@ -125,7 +125,7 @@
               <span class="text-secondary-custom small">
                 <i class="bi bi-info-circle text-info me-1"></i>¿Tienes dudas sobre tu orden? Escríbenos:
               </span>
-              <a [href]="'https://wa.me/' + whatsappPrincipal" target="_blank" class="whatsapp-link-inline">
+              <a [href]="'https://wa.me/' + whatsappPrincipal" class="whatsapp-link-inline">
                 <i class="bi bi-whatsapp"></i> Línea Principal: {{ whatsappPrincipalDisplay }}
               </a>
             </div>
@@ -154,9 +154,10 @@
                 <span class="text-secondary-custom small">{{ error }}</span>
               </div>
             </div>
-            <button class="btn btn-sm btn-outline-success text-nowrap" (click)="contactarWhatsAppGeneral('No encontré mi orden', 'principal')">
+            <a *ngIf="!auth.isLoggedIn()" class="btn btn-sm btn-warning" routerLink="/login" [queryParams]="{volver: 'consulta'}" (click)="prepararIngreso()">Iniciar sesión para consultar</a>
+            <a class="btn btn-sm btn-outline-success text-nowrap" [href]="enlaceAyudaVehiculo()">
               <i class="bi bi-whatsapp me-1"></i>Consultar por WhatsApp
-            </button>
+            </a>
           </div>
         </div>
       </div>
@@ -303,13 +304,10 @@
                     <i class="bi bi-shield-check text-success me-1"></i>Garantía oficial RUJIM en mano de obra
                   </div>
 
-                  <button
-                    type="button"
-                    class="btn btn-whatsapp-action"
-                    (click)="consultarOrdenPorWhatsApp(r, 'principal')">
+                  <a class="btn btn-whatsapp-action" [href]="enlaceOrdenWhatsApp(r)">
                     <i class="bi bi-whatsapp"></i>
                     <span>Consultar estado por WhatsApp</span>
-                  </button>
+                  </a>
                 </div>
 
               </div>
@@ -330,9 +328,9 @@
         <p class="text-secondary-custom max-w-500 mx-auto">
           Verifica que la placa o DNI estén escritos correctamente. Si recién ingresaste tu auto, es posible que el registro se esté completando en breve.
         </p>
-        <button class="btn btn-outline-warning mt-2" (click)="contactarWhatsAppGeneral('Ayuda con búsqueda de orden', 'principal')">
+        <a class="btn btn-outline-warning mt-2" [href]="enlaceContacto('Ayuda con búsqueda de orden')">
           <i class="bi bi-whatsapp me-2"></i>Contactar a Asesor por WhatsApp
-        </button>
+        </a>
       </div>
     }
 
@@ -477,14 +475,11 @@
                 <!-- Acciones -->
                 <div class="d-flex flex-column gap-2 mt-auto">
                   <!-- Botón Cotizar por WhatsApp -->
-                  <button
-                    type="button"
-                    class="btn-service-action"
-                    (click)="cotizarServicioPorWhatsApp(srv)">
+                  <a class="btn-service-action" [href]="enlaceServicioWhatsApp(srv)">
                     <i class="bi bi-whatsapp text-success me-1"></i>
                     <span>Cotizar por WhatsApp</span>
                     <i class="bi bi-arrow-right ms-auto"></i>
-                  </button>
+                  </a>
 
                   <!-- Botón Activar / Desactivar Exclusivo para Administrador -->
                   @if (rol.isAdmin()) {
@@ -522,9 +517,9 @@
           <p class="text-secondary-custom max-w-500 mx-auto">
             Por el momento no se registran servicios activos con el filtro seleccionado.
           </p>
-          <button class="btn btn-outline-warning mt-2" (click)="contactarWhatsAppGeneral('Consulta sobre catálogo de servicios', 'principal')">
+          <a class="btn btn-outline-warning mt-2" [href]="enlaceContacto('Consulta sobre catálogo de servicios')">
             <i class="bi bi-whatsapp me-2"></i>Consultar con un Asesor por WhatsApp
-          </button>
+          </a>
         </div>
       }
     </section>
@@ -542,9 +537,9 @@
             <p class="text-secondary-custom mb-4">
               Nuestro taller actualiza cada orden de trabajo inmediatamente después de cada fase: desde la recepción y escaneo OBD-II hasta el control final de calidad.
             </p>
-            <button class="btn btn-warning fw-semibold px-4 py-2" (click)="contactarWhatsAppGeneral('Deseo información de servicios', 'principal')">
+            <a class="btn btn-warning fw-semibold px-4 py-2" [href]="enlaceContacto('Deseo información de servicios')">
               <i class="bi bi-headset me-2"></i>Atención Inmediata
-            </button>
+            </a>
           </div>
 
           <div class="col-lg-7">
@@ -608,7 +603,7 @@
               Canal principal para consultas de vehículos en taller, presupuestos, agendamiento de citas y atención al cliente.
             </p>
             <div class="mt-auto">
-              <a [href]="'https://wa.me/' + whatsappPrincipal" target="_blank" class="btn btn-whatsapp-action w-100 justify-content-center">
+              <a [href]="'https://wa.me/' + whatsappPrincipal" class="btn btn-whatsapp-action w-100 justify-content-center">
                 <i class="bi bi-whatsapp me-1"></i>Chatear a Línea Principal
               </a>
             </div>
@@ -629,7 +624,7 @@
               Canal secundario para soporte técnico, seguimiento de repuestos, urgencias y consultas mecánicas.
             </p>
             <div class="mt-auto">
-              <a [href]="'https://wa.me/' + whatsappSecundario" target="_blank" class="btn btn-secondary-action w-100 justify-content-center">
+              <a [href]="'https://wa.me/' + whatsappSecundario" class="btn btn-secondary-action w-100 justify-content-center">
                 <i class="bi bi-whatsapp me-1"></i>Chatear a Línea Secundaria
               </a>
             </div>
@@ -711,10 +706,10 @@
             Taller mecánico multimarca especializado en mantenimiento preventivo, afinamiento electrónico, rectificación y diagnóstico de fallas complejas.
           </p>
           <div class="d-flex align-items-center gap-2">
-            <a [href]="'https://wa.me/' + whatsappPrincipal" target="_blank" class="footer-social-btn" title="WhatsApp Principal RUJIM">
+            <a [href]="'https://wa.me/' + whatsappPrincipal" class="footer-social-btn" title="WhatsApp Principal RUJIM">
               <i class="bi bi-whatsapp"></i>
             </a>
-            <a [href]="'https://wa.me/' + whatsappSecundario" target="_blank" class="footer-social-btn" title="WhatsApp Secundario RUJIM">
+            <a [href]="'https://wa.me/' + whatsappSecundario" class="footer-social-btn" title="WhatsApp Secundario RUJIM">
               <i class="bi bi-headset"></i>
             </a>
             <a [href]="googleMapsUrl" target="_blank" class="footer-social-btn" title="Ubicación en Google Maps">
@@ -735,12 +730,12 @@
               </a>
             </li>
             <li>
-              <a [href]="'https://wa.me/' + whatsappPrincipal" target="_blank" class="text-secondary-custom text-decoration-none hover-white d-inline-flex align-items-center">
+              <a [href]="'https://wa.me/' + whatsappPrincipal" class="text-secondary-custom text-decoration-none hover-white d-inline-flex align-items-center">
                 <i class="bi bi-whatsapp text-success me-2"></i>Principal: {{ whatsappPrincipalDisplay }}
               </a>
             </li>
             <li>
-              <a [href]="'https://wa.me/' + whatsappSecundario" target="_blank" class="text-secondary-custom text-decoration-none hover-white d-inline-flex align-items-center">
+              <a [href]="'https://wa.me/' + whatsappSecundario" class="text-secondary-custom text-decoration-none hover-white d-inline-flex align-items-center">
                 <i class="bi bi-whatsapp text-info me-2"></i>Secundaria: {{ whatsappSecundarioDisplay }}
               </a>
             </li>
@@ -753,7 +748,7 @@
           <p class="text-secondary-custom small mb-3">
             ¿Requieres asistencia inmediata para tu vehículo o una cotización formal? Escríbenos a nuestra línea principal.
           </p>
-          <a [href]="'https://wa.me/' + whatsappPrincipal" target="_blank" class="btn btn-whatsapp-action w-100 justify-content-center">
+          <a [href]="'https://wa.me/' + whatsappPrincipal" class="btn btn-whatsapp-action w-100 justify-content-center">
             <i class="bi bi-whatsapp me-2"></i>
             <span>Hablar con un Asesor Técnico</span>
           </a>

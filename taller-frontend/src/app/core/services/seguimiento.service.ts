@@ -8,12 +8,12 @@ export class SeguimientoService {
   constructor(private http: HttpClient) {}
 
   consultarPorNombre(nombre: string) {
-    return this.http.get<any[]>(`${this.url}/nombre/${nombre}`);
+    return this.http.get<any[]>(`${this.url}/nombre/${encodeURIComponent(nombre)}`);
   }
   consultarPorDni(dni: string) {
-    return this.http.get<any[]>(`${this.url}/dni/${dni}`);
+    return this.http.get<any[]>(`${this.url}/dni/${encodeURIComponent(dni)}`);
   }
   consultarPorPlaca(placa: string) {
-    return this.http.get<any[]>(`${this.url}/placa/${placa}`);
+    return this.http.get<any[]>(`${this.url}/placa/${encodeURIComponent(placa)}`);
   }
 }

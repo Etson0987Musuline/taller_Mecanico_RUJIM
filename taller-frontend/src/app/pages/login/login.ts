@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink,ActivatedRoute } from '@angular/router';
 import {environment} from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
+import { hayConsultaPendiente, limpiarConsultaPendiente } from '../../core/utils/consulta-retorno';
 import { BrandingService } from '../../core/services/branding.service';
 
 @Component({
@@ -26,6 +27,8 @@ export class LoginComponent implements OnInit {
   private readonly borradorKey = 'rujim-registro-contacto';
   async ngOnInit() {
     this.error = this.route.snapshot.queryParamMap.get('error') || '';
+    const params = this.route.snapshot.queryParamMap;
+    if (params.get('volver') !== 'consulta' && !params.get('google')) limpiarConsultaPendiente();
     if (this.route.snapshot.queryParamMap.get('google') !== 'ok') return;
     if (!this.auth.isLoggedIn()) {
       this.error = 'No se pudo restaurar la sesión. Intenta iniciar sesión nuevamente.';
@@ -51,7 +54,7 @@ export class LoginComponent implements OnInit {
         return;
       }
     } else this.limpiarRegistro();
-    this.router.navigateByUrl(this.auth.destino());
+    this.router.navigateByUrl(this.destinoTrasIngreso());
   }
 
   async registrarCliente() {
@@ -78,13 +81,17 @@ export class LoginComponent implements OnInit {
         telefono: this.telefono, whatsapp: this.autorizaWhatsapp,
       }));
       this.limpiarRegistro();
-      this.router.navigateByUrl(this.auth.destino());
+      this.router.navigateByUrl(this.destinoTrasIngreso());
     } catch (err: any) {
       this.error = err.error?.mensaje || 'Tu cuenta está creada, pero no se guardó el teléfono. Intenta guardar nuevamente.';
     } finally {
       this.cargando = false;
       this.cdr.detectChanges();
     }
+  }
+
+  private destinoTrasIngreso(): string {
+    return hayConsultaPendiente() ? '/consulta' : this.auth.destino();
   }
 
   limpiarRegistro() {
@@ -117,7 +124,7 @@ export class LoginComponent implements OnInit {
         this.auth.guardarSesion(res.usuario);
         this.cdr.detectChanges();
         // Redirigir según rol
-        this.router.navigateByUrl(this.auth.destino());
+        this.router.navigateByUrl(this.destinoTrasIngreso());
       },
       error: (err) => {
         this.error    = err.error?.mensaje || 'No se pudo conectar con el taller';

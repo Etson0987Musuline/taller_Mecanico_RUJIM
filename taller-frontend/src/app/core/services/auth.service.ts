@@ -23,6 +23,9 @@ export class AuthService {
       this.usuario = null;
     }
   }
+  olvidarSesionLocal() {
+    this.usuario = null;
+  }
   guardarSesion(usuario: any) {
     this.usuario = usuario;
   }
